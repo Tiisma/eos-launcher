@@ -898,7 +898,9 @@
       "optionalMods": {
         "title": "Optional mods",
         "why": "The server allows these mods and no others. Your choice applies the next time you press Play.",
-        "close": "Close"
+        "close": "Close",
+        "otherCategory": "Other",
+        "needsOptimumOff": "Not available while Optimum is on. Turn Optimum off in Settings to use it."
       },
       "ticketFailed": {
         "not-linked": "Game not started: this launcher is no longer linked to Discord. Link it again from the home screen.",

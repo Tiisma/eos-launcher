@@ -1,7 +1,18 @@
 import assert from "node:assert/strict"
 import { describe, it } from "vitest"
 
-import { foreignModNames, installedModDbFile, isSafePackFileName, packStateFor, parsePackManifest, parsePackState, planPackSync, privateFileUrl, resolveModDbRelease } from "@domain/sombreterre/pack"
+import {
+  foreignModNames,
+  installedModDbFile,
+  optionalModsToInstall,
+  isSafePackFileName,
+  packStateFor,
+  parsePackManifest,
+  parsePackState,
+  planPackSync,
+  privateFileUrl,
+  resolveModDbRelease
+} from "@domain/sombreterre/pack"
 import type { PackState, ResolvedPackFile } from "@domain/sombreterre/pack"
 
 const SHA = "ab".repeat(32)
@@ -94,6 +105,63 @@ describe("optional mods", () => {
     assert.equal(read(withOptimum("latest")), "latest")
     assert.equal(read(withOptimum("../evil")), undefined)
     assert.equal(read(withOptimum(42)), undefined)
+  })
+
+  it("reads each entry's category, trimmed, and leaves it out when blank or not text", () => {
+    const parsed = parsePackManifest(
+      manifest([
+        { source: "moddb", modid: "a", version: "1.0.0", category: "  Graphics " },
+        { source: "moddb", modid: "b", version: "1.0.0", category: "   " },
+        { source: "moddb", modid: "c", version: "1.0.0", category: 7 },
+        { source: "moddb", modid: "d", version: "1.0.0", category: "x".repeat(100) }
+      ])
+    )
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+    assert.deepEqual(
+      parsed.manifest.optional.map((entry) => entry.category),
+      ["Graphics", undefined, undefined, "x".repeat(64)]
+    )
+  })
+
+  it("reads optimumCompatible, and only an explicit false rules a mod out", () => {
+    const parsed = parsePackManifest(
+      manifest([
+        { source: "moddb", modid: "vspt", version: "1.0.0", optimumCompatible: false },
+        { source: "moddb", modid: "sparkvs", version: "1.0.0", optimumCompatible: true },
+        { source: "moddb", modid: "silent", version: "1.0.0" },
+        { source: "moddb", modid: "odd", version: "1.0.0", optimumCompatible: "false" }
+      ])
+    )
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+    assert.deepEqual(
+      parsed.manifest.optional.map((entry) => [entry.modid, entry.optimumCompatible]),
+      [
+        ["vspt", false],
+        ["sparkvs", true],
+        ["silent", true],
+        ["odd", true]
+      ]
+    )
+  })
+
+  it("never installs a mod marked incompatible while Optimum is on, and gives the choice back once it is off", () => {
+    const optional = [
+      { modid: "vspt", optimumCompatible: false },
+      { modid: "vsptruntime", optimumCompatible: false },
+      { modid: "sparkvs", optimumCompatible: true },
+      { modid: "sheydermod", optimumCompatible: true }
+    ]
+    const chosen = new Set(["vspt", "vsptruntime", "sparkvs"])
+    assert.deepEqual(
+      optionalModsToInstall(optional, chosen, true).map((entry) => entry.modid),
+      ["sparkvs"]
+    )
+    assert.deepEqual(
+      optionalModsToInstall(optional, chosen, false).map((entry) => entry.modid),
+      ["vspt", "vsptruntime", "sparkvs"]
+    )
   })
 
   it("reads a manifest from a server that offers none", () => {

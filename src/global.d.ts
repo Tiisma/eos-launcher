@@ -1047,8 +1047,11 @@ declare global {
 
   type SombreterreAccountState = { linked: false } | { linked: true; discordName: string; membership: SombreterreMembership }
 
-  /** A Mod the server offers players to add, and whether this player chose it. */
-  type SombreterreOptionalMod = { modid: string; version: string; name: string; description: string; chosen: boolean }
+  /**
+   * A Mod the server offers players to add, and whether this player chose it. `category` is the
+   * server's group for it (absent: ungrouped). `optimumCompatible` false: never installed while Optimum is on.
+   */
+  type SombreterreOptionalMod = { modid: string; version: string; name: string; description: string; category?: string; optimumCompatible: boolean; chosen: boolean }
 
   type SombreterreClearCacheResult = { ok: true } | { ok: false; reason: "playing" | "busy" | "failed" }
 
