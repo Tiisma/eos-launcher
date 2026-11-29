@@ -60,8 +60,22 @@ export interface PrivatePackEntry {
 
 export type PackEntry = ModDbPackEntry | PrivatePackEntry
 
-/** A Mod a player may choose to add, with what they read before choosing. */
-export type OptionalPackEntry = PackEntry & { name: string; description: string }
+/**
+ * A Mod a player may choose to add, with what they read before choosing. `category` groups it with
+ * others in the launcher's list; absent, it goes under the list's catch-all group.
+ * `optimumCompatible` is false for a Mod that cannot run beside Optimum (VSPT, which replaces the
+ * renderer Optimum patches, and its companions): a player with Optimum on is never given it, whatever
+ * they chose, and the choice comes back once Optimum is turned off. Absent, the Mod is compatible.
+ */
+export type OptionalPackEntry = PackEntry & { name: string; description: string; category?: string; optimumCompatible: boolean }
+
+/** Longest category name kept; a longer one is cut, like names and descriptions. */
+const MAX_CATEGORY_LENGTH = 64
+
+/** The optional Mods a sync installs: the ones chosen, less those Optimum rules out when it is on. */
+export function optionalModsToInstall<T extends { modid: string; optimumCompatible: boolean }>(optional: readonly T[], chosen: ReadonlySet<string>, optimumOn: boolean): T[] {
+  return optional.filter((entry) => chosen.has(entry.modid) && (entry.optimumCompatible || !optimumOn))
+}
 
 export interface PackManifest {
   format: typeof PACK_FORMAT
@@ -135,7 +149,10 @@ function readOptionalEntries(value: unknown, taken: Set<string>): OptionalPackEn
     taken.add(entry.modid.toLowerCase())
     const name = typeof row["name"] === "string" && row["name"].length > 0 ? row["name"].slice(0, 128) : entry.modid
     const description = typeof row["description"] === "string" ? row["description"].slice(0, 1024) : ""
-    entries.push({ ...entry, name, description })
+    const category = typeof row["category"] === "string" ? row["category"].trim().slice(0, MAX_CATEGORY_LENGTH) : ""
+    // Only an explicit false rules a Mod out: a server that does not say keeps offering it to everyone.
+    const optimumCompatible = row["optimumCompatible"] !== false
+    entries.push({ ...entry, name, description, ...(category ? { category } : {}), optimumCompatible })
   }
   return entries
 }

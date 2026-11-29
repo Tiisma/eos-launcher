@@ -163,7 +163,7 @@ describe("the Sombreterre home screen", () => {
       sombreterre: {
         accountState: vi.fn(async () => ({ linked: true as const, discordName: "alice", membership: "whitelisted" as const })),
         serverStatus: vi.fn(async () => ({ ok: true as const, online: 1, max: 2 })),
-        optionalMods: vi.fn(async () => [{ modid: "shaders", version: "2.0.0", name: "Nice shaders", description: "Pretty light", chosen: false }]),
+        optionalMods: vi.fn(async () => [{ modid: "shaders", version: "2.0.0", name: "Nice shaders", description: "Pretty light", optimumCompatible: true, chosen: false }]),
         chooseOptionalMod: choose
       },
       appUpdater: { getState: vi.fn(async () => ({ status: "up-to-date" as const })) }
@@ -177,6 +177,40 @@ describe("the Sombreterre home screen", () => {
     await userEvent.click(await screen.findByRole("checkbox", { name: /nice shaders/i }))
     await waitFor(() => expect(choose).toHaveBeenCalledWith("shaders", true))
     await waitFor(() => expect((screen.getByRole("checkbox", { name: /nice shaders/i }) as HTMLInputElement).checked).toBe(true))
+  })
+
+  it("groups the optional mods by the server's categories, and keeps VSPT off while Optimum is on", async () => {
+    const choose = vi.fn(async () => undefined)
+    installMockWindowApi({
+      sombreterre: {
+        accountState: vi.fn(async () => ({ linked: true as const, discordName: "alice", membership: "whitelisted" as const })),
+        serverStatus: vi.fn(async () => ({ ok: true as const, online: 1, max: 2 })),
+        optionalMods: vi.fn(async () => [
+          { modid: "vspt", version: "4.1.0", name: "VSPT", description: "", category: "Graphics", optimumCompatible: false, chosen: true },
+          { modid: "sparkvs", version: "1.0.0", name: "SparkVS", description: "", category: "Tools", optimumCompatible: true, chosen: false },
+          { modid: "sheydermod", version: "2.1.1", name: "SheyderMod", description: "", category: "Graphics", optimumCompatible: true, chosen: false },
+          { modid: "loose", version: "1.0.0", name: "Loose mod", description: "", optimumCompatible: true, chosen: false }
+        ]),
+        chooseOptionalMod: choose
+      },
+      appUpdater: { getState: vi.fn(async () => ({ status: "up-to-date" as const })) }
+    })
+    renderWithProviders(
+      <TaskProvider>
+        <SombreterreHome />
+      </TaskProvider>
+    )
+    await userEvent.click(await screen.findByRole("button", { name: /optional mods/i }))
+
+    const headings = (await screen.findAllByRole("heading", { level: 3 })).map((heading) => heading.textContent)
+    expect(headings).toEqual(["Graphics", "Tools", "Other"])
+
+    const vspt = screen.getByRole("checkbox", { name: /vspt/i }) as HTMLInputElement
+    expect(vspt.disabled).toBe(true)
+    expect(vspt.checked).toBe(false)
+    expect(screen.getByText(/not available while optimum is on/i)).toBeTruthy()
+    await userEvent.click(vspt)
+    expect(choose).not.toHaveBeenCalled()
   })
 
   it("clears the game cache only after asking", async () => {
@@ -195,7 +229,7 @@ describe("the Sombreterre home screen", () => {
       const optionalMods = vi
         .fn<() => Promise<SombreterreOptionalMod[] | null>>()
         .mockResolvedValueOnce(null)
-        .mockResolvedValue([{ modid: "shaders", version: "2.0.0", name: "Nice shaders", description: "", chosen: false }])
+        .mockResolvedValue([{ modid: "shaders", version: "2.0.0", name: "Nice shaders", description: "", optimumCompatible: true, chosen: false }])
       installMockWindowApi({
         sombreterre: {
           accountState: vi.fn(async () => ({ linked: true as const, discordName: "alice", membership: "whitelisted" as const })),

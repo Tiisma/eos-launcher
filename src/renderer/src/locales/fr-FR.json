@@ -933,7 +933,9 @@
       "optionalMods": {
         "title": "Mods optionnels",
         "why": "Le serveur autorise ces mods et aucun autre. Ton choix s'applique la prochaine fois que tu appuies sur Jouer.",
-        "close": "Fermer"
+        "close": "Fermer",
+        "otherCategory": "Autres",
+        "needsOptimumOff": "Indisponible tant qu'Optimum est activé. Désactive Optimum dans les Paramètres pour l'utiliser."
       },
       "ticketFailed": {
         "not-linked": "Jeu non lancé : ce launcher n'est plus lié à Discord. Lie-le à nouveau depuis l'accueil.",
