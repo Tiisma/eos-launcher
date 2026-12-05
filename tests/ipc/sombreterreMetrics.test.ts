@@ -79,6 +79,7 @@ describe("anonymous metrics", () => {
       crash,
       [
         "Critical error occurred in the following mod: somemod@1.2.3",
+        "Loaded Mods: game@1.22.7, somemod@1.2.3, glassmaking@2.2.0",
         "System.NullReferenceException: AliceTheBrave broke it at C:\\Users\\Alice\\VintagestoryData\\x.cs",
         "   at SomeMod.Thing.Run() in C:\\Users\\Alice\\src\\Thing.cs:line 3",
         "   at Vintagestory.Client.ClientMain.Tick()"
@@ -100,6 +101,12 @@ describe("anonymous metrics", () => {
     assert.ok(trace.includes("SomeMod.Thing.Run()"))
     assert.ok(!trace.includes("AliceTheBrave"))
     assert.ok(!trace.includes("Alice\\"))
+    // The whole crash too, mod list and all, cleaned the same way.
+    const full = String(report["report"])
+    assert.ok(full.includes("Loaded Mods: game@1.22.7, somemod@1.2.3, glassmaking@2.2.0"))
+    assert.ok(full.includes("at Vintagestory.Client.ClientMain.Tick()"))
+    assert.ok(!full.includes("AliceTheBrave"))
+    assert.ok(!full.includes("Alice\\"))
   })
 
   it("reports a crash once, and catches up at the next Play on one it could not send", async () => {

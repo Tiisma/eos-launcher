@@ -26,6 +26,8 @@ const CLIENT_CRASH_FILE_NAME = "client-crash.log"
 export const CRASH_STATE_FILE_NAME = ".eos-crash-reported.json"
 const CRASH_FILE_BYTES = 256 * 1024
 const MAX_TRACE_CHARS = 4000
+/** The whole crash as the game wrote it (version, loaded mods, every exception), cleaned: for the staff to debug from. */
+const MAX_REPORT_CHARS = 60_000
 
 let cachedConsent: SombreterreMetricsConsent | undefined
 
@@ -171,6 +173,13 @@ async function sendCrash(crashText: string): Promise<boolean> {
   const config = await getConfig()
   const known = [...config.accounts.flatMap((account) => [account.email, account.playerName, account.playerUid]), os.userInfo().username, os.hostname()]
   const clean = (value: string): string => maskValues(redactSensitiveText(value), known)
+  // Line by line: the redactor bounds what it reads at once, and a crash with its mod list is longer.
+  const report = crashText
+    .split(/\r?\n/)
+    .map((line) => clean(line))
+    .join("\n")
+    .trim()
+    .slice(0, MAX_REPORT_CHARS)
   const trace = clean([crash.exceptionType && `${crash.exceptionType}: ${crash.exceptionMessage ?? ""}`, ...crash.frames].filter(Boolean).join("\n")).slice(0, MAX_TRACE_CHARS)
 
   return send({
@@ -180,7 +189,8 @@ async function sendCrash(crashText: string): Promise<boolean> {
     gameVersion: SOMBRETERRE_PROFILE.gameVersion,
     ...(crash.exceptionType ? { errorType: clean(crash.exceptionType) } : {}),
     ...(crash.blamedModid ? { mod: clean(crash.blamedModid) } : {}),
-    ...(trace ? { trace } : {})
+    ...(trace ? { trace } : {}),
+    ...(report ? { report } : {})
   })
 }
 
