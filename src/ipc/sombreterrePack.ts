@@ -4,9 +4,21 @@ import { join } from "node:path"
 import fse from "fs-extra"
 
 import { parseModDetailResponse } from "@domain/mods/moddb"
-import { PACK_STATE_FILE_NAME, foreignModNames, installedModDbFile, packStateFor, parsePackManifest, parsePackState, planPackSync, privateFileUrl, resolveModDbRelease } from "@domain/sombreterre/pack"
+import {
+  PACK_STATE_FILE_NAME,
+  foreignModNames,
+  installedModDbFile,
+  optionalModsToInstall,
+  packStateFor,
+  parsePackManifest,
+  parsePackState,
+  planPackSync,
+  privateFileUrl,
+  resolveModDbRelease
+} from "@domain/sombreterre/pack"
 import type { PackEntry, PackManifest, ResolvedPackFile } from "@domain/sombreterre/pack"
 import { SOMBRETERRE_PROFILE } from "@domain/sombreterre/profile"
+import { getConfig } from "@src/config/configManager"
 import { writeJsonAtomic } from "@src/ipc/atomicJsonFile"
 import { BoundedResponseError, requestBoundedBuffer, requestBoundedText } from "@src/ipc/network"
 import { allowedSombreterreUrl, gateRequestHeaders, isGateOrigin } from "@src/ipc/sombreterreGate"
@@ -144,7 +156,15 @@ export async function listOptionalMods(): Promise<SombreterreOptionalMod[] | nul
     const manifest = await fetchManifest()
     if (!manifest) return null
     const chosen = await readOptionalChoices()
-    return manifest.optional.map(({ modid, version, name, description }) => ({ modid, version, name, description, chosen: chosen.has(modid) }))
+    return manifest.optional.map(({ modid, version, name, description, category, optimumCompatible }) => ({
+      modid,
+      version,
+      name,
+      description,
+      ...(category ? { category } : {}),
+      optimumCompatible,
+      chosen: chosen.has(modid)
+    }))
   } catch (error) {
     logMessage("debug", `${LOG_PREFIX} [listOptionalMods] Pack manifest unreachable: ${getErrorMessage(error)}`)
     return null
@@ -198,8 +218,10 @@ export async function syncSombreterrePack(installationPath: string, onProgress: 
   const present = await fse.readdir(modsFolder).catch(() => [] as string[])
 
   const chosen = await readOptionalChoices()
+  // The same rule as the Play button's build choice (useSombreterrePlay): the profile can rule Optimum out, otherwise the setting decides.
+  const optimumOn = SOMBRETERRE_PROFILE.optimum && (await getConfig()).sombreterreOptimum
   const wanted: ResolvedPackFile[] = []
-  for (const entry of [...parsed.manifest.mods, ...parsed.manifest.optional.filter((optional) => chosen.has(optional.modid))]) {
+  for (const entry of [...parsed.manifest.mods, ...optionalModsToInstall(parsed.manifest.optional, chosen, optimumOn)]) {
     const resolved = (entry.source === "moddb" ? installedModDbFile(entry, state, present) : undefined) ?? (await resolveEntry(entry, manifestUrl))
     if (isFailure(resolved)) return resolved
     wanted.push(resolved)
