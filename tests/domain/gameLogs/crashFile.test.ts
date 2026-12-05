@@ -62,6 +62,7 @@ describe("the crash file, across the shapes the game has written", () => {
     assert.equal(crash?.exceptionType, "System.NullReferenceException")
     assert.equal(crash?.blamedModid, undefined)
     assert.deepEqual(crash?.frames, ["at New.Frame()"])
+    assert.deepEqual(parseCrashFile("02/12/2026 16:53:33: Critical error occurred\nSystem.Exception: boom")?.at, { y: 2026, mo: 12, d: 2, h: 16, mi: 53, s: 33 })
     assert.equal(lastCrashText("no crash here"), "no crash here")
   })
 

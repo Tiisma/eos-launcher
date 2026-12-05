@@ -41,16 +41,18 @@ const EXCEPTION = /^([\w.+]+(?:Exception|Error)): (.*)$/
 /** `22.02.2026 20:39:11:` and `22.2.2026 20:39:11:`, the shape 1.22 writes. */
 const DOTTED_STAMP = /^(\d{1,2})\.(\d{1,2})\.(\d{4}) (\d{1,2}):(\d{2}):(\d{2}):/
 /**
- * `16/10/2022 12:19:11 PM:`, what older builds wrote on a machine whose locale asked for it.
+ * `16/10/2022 12:19:11 PM:`, what older builds wrote on a machine whose locale asked for it, and
+ * `02/12/2026 16:53:33:`, the same on a 24-hour locale (1.22.7 on a French Windows).
  *
  * Read day first, the way every other timestamp this game writes is spelled. A file from a
  * month-first machine dated on or before the twelfth is therefore read with the day and month
  * swapped, and there is nothing in the file that says which it was. It shifts the one line that
  * reports when the crash happened; nothing else in the report is derived from it.
  */
-const SLASHED_STAMP = /^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d{2}):(\d{2})\s*(AM|PM)/i
+const SLASHED_STAMP = /^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d{2}):(\d{2})(?:\s*(AM|PM))?/i
 
-function toHour24(hour: number, meridiem: string): number {
+function toHour24(hour: number, meridiem: string | undefined): number {
+  if (meridiem === undefined) return hour
   const lowered = meridiem.toLowerCase()
   if (lowered === "pm") return hour === 12 ? 12 : hour + 12
   return hour === 12 ? 0 : hour
@@ -61,7 +63,7 @@ function readStamp(line: string): LogTimestamp | undefined {
   if (dotted) return toTimestamp(Number(dotted[3]), Number(dotted[2]), Number(dotted[1]), Number(dotted[4]), Number(dotted[5]), Number(dotted[6]))
 
   const slashed = SLASHED_STAMP.exec(line)
-  if (slashed) return toTimestamp(Number(slashed[3]), Number(slashed[2]), Number(slashed[1]), toHour24(Number(slashed[4]), slashed[7] as string), Number(slashed[5]), Number(slashed[6]))
+  if (slashed) return toTimestamp(Number(slashed[3]), Number(slashed[2]), Number(slashed[1]), toHour24(Number(slashed[4]), slashed[7]), Number(slashed[5]), Number(slashed[6]))
 
   return undefined
 }
