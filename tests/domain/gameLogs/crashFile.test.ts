@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, it } from "vitest"
 
-import { MAX_TRACE_FRAMES, parseCrashFile } from "@domain/gameLogs/crashFile"
+import { MAX_TRACE_FRAMES, lastCrashText, parseCrashFile } from "@domain/gameLogs/crashFile"
 
 const FIXTURES = join(__dirname, "..", "..", "fixtures", "gameLogs")
 
@@ -51,6 +51,18 @@ describe("the crash file, across the shapes the game has written", () => {
   it("answers nothing at all for a file that is not a crash", () => {
     assert.equal(parseCrashFile(""), null)
     assert.equal(parseCrashFile("Running on 64 bit Linux with 32000 MB RAM\nGame Version: v1.21.1 (Stable)"), null)
+  })
+
+  it("reads the last crash of a file the game added several to", () => {
+    const older = ["Game Version: v1.22.7 (Stable)", "01.12.2026 10:00:00: Critical error occurred in the following mod: oldmod@1.0.0", "System.InvalidOperationException: old", "   at Old.Frame()"]
+    const newer = ["Game Version: v1.22.7 (Stable)", "02.12.2026 16:53:00: Critical error occurred", "Loaded Mods: game@1.22.7", "System.NullReferenceException: new", "   at New.Frame()"]
+    const text = [...older, ...newer].join("\n")
+    assert.equal(lastCrashText(text), newer.join("\n"))
+    const crash = parseCrashFile(text)
+    assert.equal(crash?.exceptionType, "System.NullReferenceException")
+    assert.equal(crash?.blamedModid, undefined)
+    assert.deepEqual(crash?.frames, ["at New.Frame()"])
+    assert.equal(lastCrashText("no crash here"), "no crash here")
   })
 
   it("bounds the trace it keeps", () => {

@@ -1,5 +1,6 @@
 /**
- * `client-crash.txt`: a header block, then the trace. No per-line timestamps, and no single
+ * `client-crash.log`: a header block, then the trace. The game adds each crash to the end of the
+ * same file, so only the last one is read. No per-line timestamps, and no single
  * grammar across game versions, so every field here is optional and an unreadable one is left out
  * rather than guessed at.
  *
@@ -78,9 +79,28 @@ function toCrashMod(entry: string): CrashMod | undefined {
   return { modid: entry.slice(0, at), version: entry.slice(at + 1) }
 }
 
-/** The summary, or null when the file holds nothing this recognises as a crash. */
-export function parseCrashFile(text: string): CrashSummary | null {
+const CRASH_START = /Critical error occurred/
+const VERSION_LINE = /^Game Version:/
+
+/**
+ * The last crash of a crash file: from the `Game Version:` line before its last "Critical error
+ * occurred" line, or from that line itself. The whole text when it has no such line.
+ */
+export function lastCrashText(text: string): string {
   const lines = text.split(/\r?\n/)
+  let start = -1
+  for (let index = lines.length - 1; index >= 0; index--) {
+    if (CRASH_START.test(lines[index] as string)) {
+      start = index > 0 && VERSION_LINE.test(lines[index - 1] as string) ? index - 1 : index
+      break
+    }
+  }
+  return start <= 0 ? text : lines.slice(start).join("\n")
+}
+
+/** The summary of the file's last crash, or null when the file holds nothing this recognises as a crash. */
+export function parseCrashFile(text: string): CrashSummary | null {
+  const lines = lastCrashText(text).split(/\r?\n/)
   const firstFrame = lines.findIndex((line) => FRAME.test(line))
   const header = firstFrame === -1 ? lines : lines.slice(0, firstFrame)
 

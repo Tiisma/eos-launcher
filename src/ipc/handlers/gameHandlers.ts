@@ -759,7 +759,7 @@ ipcMain.handle(IPC_CHANNELS.GAME_MANAGER.LOOK_FOR_A_GAME_VERSION, async (event, 
  */
 const GAME_LOGS_FOLDER_NAME = "Logs"
 const CLIENT_MAIN_LOG_FILE_NAME = "client-main.log"
-const CLIENT_CRASH_FILE_NAME = "client-crash.txt"
+const CLIENT_CRASH_FILE_NAME = "client-crash.log"
 
 /** Under this, the log is read whole. A real session writes a few hundred KiB. */
 const WHOLE_LOG_BYTES = 2 * 1024 * 1024
@@ -767,7 +767,7 @@ const WHOLE_LOG_BYTES = 2 * 1024 * 1024
 const LOG_HEAD_BYTES = 512 * 1024
 /** The errors and the crash live at the bottom. */
 const LOG_TAIL_BYTES = 1536 * 1024
-/** A crash file is a header and a trace. Past this it is a payload, and only its head is read. */
+/** The game adds each crash to the end of the file: past this, only its end, which holds the last crash, is read. */
 const CRASH_FILE_BYTES = 256 * 1024
 
 interface BoundedRead {
@@ -845,7 +845,7 @@ ipcMain.handle(IPC_CHANNELS.GAME_MANAGER.GET_GAME_LOG_REPORT, async (event, inst
     const mainLogPath = await assertManagedPath(join(logsFolder, CLIENT_MAIN_LOG_FILE_NAME), "game log path", readOnly)
     const crashPath = await assertManagedPath(join(logsFolder, CLIENT_CRASH_FILE_NAME), "game crash path", readOnly)
     mainLog = await readBoundedText(mainLogPath, WHOLE_LOG_BYTES, LOG_HEAD_BYTES, LOG_TAIL_BYTES)
-    crashFile = await readBoundedText(crashPath, CRASH_FILE_BYTES, CRASH_FILE_BYTES, 0)
+    crashFile = await readBoundedText(crashPath, CRASH_FILE_BYTES, 0, CRASH_FILE_BYTES)
   } catch (err) {
     logMessage("error", `${LOG_PREFIX} [GET_GAME_LOG_REPORT] Could not read this Installation's logs.`)
     logMessage("debug", `${LOG_PREFIX} [GET_GAME_LOG_REPORT] ${getErrorMessage(err)}`)

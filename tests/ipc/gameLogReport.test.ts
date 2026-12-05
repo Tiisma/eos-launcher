@@ -107,7 +107,7 @@ describe("GET_GAME_LOG_REPORT on a real session", () => {
       "utf-8"
     )
     writeFileSync(
-      join(logsFolder, "client-crash.txt"),
+      join(logsFolder, "client-crash.log"),
       [
         "Running on 64 bit Linux 6.6.0 with 32000 MB RAM",
         "22.02.2026 20:39:11: Critical error occurred in the following mod: egocaribautomapmarkers@4.0.3",

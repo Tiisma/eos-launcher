@@ -74,7 +74,7 @@ describe("anonymous metrics", () => {
   it("reports a crash of this session, cleaned, and leaves an older one alone", async () => {
     await metrics.setMetricsConsent(true)
     mkdirSync(join(installation, "Logs"))
-    const crash = join(installation, "Logs", "client-crash.txt")
+    const crash = join(installation, "Logs", "client-crash.log")
     writeFileSync(
       crash,
       [
@@ -100,5 +100,29 @@ describe("anonymous metrics", () => {
     assert.ok(trace.includes("SomeMod.Thing.Run()"))
     assert.ok(!trace.includes("AliceTheBrave"))
     assert.ok(!trace.includes("Alice\\"))
+  })
+
+  it("reports a crash once, and catches up at the next Play on one it could not send", async () => {
+    await metrics.setMetricsConsent(true)
+    mkdirSync(join(installation, "Logs"))
+    const crash = join(installation, "Logs", "client-crash.log")
+    const block = (when: string, error: string): string => ["Game Version: v1.22.7 (Stable)", `${when}: Critical error occurred`, `System.${error}: boom`, `   at Mod.${error}()`].join("\n")
+
+    // The first Play only records the crash already there, which may be months old.
+    writeFileSync(crash, block("01.12.2026 10:00:00", "OldException"))
+    await metrics.reportPendingCrash(installation)
+    assert.equal(state.sent.length, 0)
+    assert.ok(readFileSync(join(installation, metrics.CRASH_STATE_FILE_NAME), "utf8").includes("digest"))
+
+    // A crash while the launcher was closed goes out at the next Play, once.
+    writeFileSync(crash, `${block("01.12.2026 10:00:00", "OldException")}\n${block("02.12.2026 16:53:00", "NewException")}\n`)
+    await metrics.reportPendingCrash(installation)
+    await metrics.reportPendingCrash(installation)
+    assert.equal(state.sent.length, 1)
+    assert.equal((state.sent[0] as Record<string, unknown>)["errorType"], "System.NewException")
+
+    // Already reported: the game closing does not send it again.
+    await metrics.reportGameCrash(installation, Date.now() - 60_000)
+    assert.equal(state.sent.length, 1)
   })
 })

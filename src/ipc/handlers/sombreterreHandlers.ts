@@ -7,7 +7,7 @@ import { isRecord } from "@src/ipc/validation"
 import { clearGameCache } from "@src/ipc/sombreterreCache"
 import { chooseOptionalMod, listOptionalMods, syncSombreterrePack } from "@src/ipc/sombreterrePack"
 import { getGateAccount, getGateStatus, linkDiscord, prepareLaunchTicket, unlinkDiscord } from "@src/ipc/sombreterreGate"
-import { getMetricsConsent, reportLaunch, setMetricsConsent, writeGameConsent } from "@src/ipc/sombreterreMetrics"
+import { getMetricsConsent, reportLaunch, reportPendingCrash, setMetricsConsent, writeGameConsent } from "@src/ipc/sombreterreMetrics"
 import { getErrorMessage, logMessage } from "@src/utils/logManager"
 
 const LOG_PREFIX = "[back] [ipc] [ipc/handlers/sombreterreHandlers.ts]"
@@ -90,6 +90,8 @@ ipcMain.handle(IPC_CHANNELS.SOMBRETERRE.PREPARE_LAUNCH, async (event, installati
     const safePath = await assertConfiguredInstallationPath(installationPath)
     // The client mod reads the player's metrics answer from the Installation, beside the ticket.
     await writeGameConsent(safePath)
+    // A crash the launcher could not report when it happened (closed, or the gate unreachable) goes now.
+    void reportPendingCrash(safePath)
     return await prepareLaunchTicket(safePath)
   } catch {
     return { ok: false, reason: "refused" }
