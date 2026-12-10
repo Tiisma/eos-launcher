@@ -31,17 +31,11 @@ export interface AccentPreset {
   readonly dark: string
 }
 
-/** The brand ramp's own three stops, unchanged, so picking it looks exactly like never picking anything. */
-export const ACCENT_PRESETS: readonly AccentPreset[] = [
-  { id: "amber", name: "Amber", light: "#d49754", mid: "#7e501e", dark: "#4f3110" },
-  { id: "gold", name: "Gold", light: "#d7a542", mid: "#775718", dark: "#4a360c" },
-  { id: "copper", name: "Copper", light: "#db9470", mid: "#924823", dark: "#5c2b13" },
-  { id: "sage", name: "Sage", light: "#8dbd75", mid: "#41662f", dark: "#263f1a" },
-  { id: "teal", name: "Teal", light: "#5cd6cc", mid: "#186861", dark: "#0d403c" },
-  { id: "sky", name: "Sky", light: "#6cb9e0", mid: "#1b6388", dark: "#0e3d55" },
-  { id: "lavender", name: "Lavender", light: "#c2abe3", mid: "#733dc1", dark: "#48237e" },
-  { id: "rose", name: "Rose", light: "#d98cb3", mid: "#a1326a", dark: "#661c42" }
-]
+/**
+ * Sombreterre: one preset only, the wiki's ember, so the launcher always wears the wiki's colours.
+ * Any id an older config stored is unknown here and falls back to it (normalizeAccentColorId).
+ */
+export const ACCENT_PRESETS: readonly AccentPreset[] = [{ id: "ember", name: "Ember", light: "#f0a35e", mid: "#924617", dark: "#6e3413" }]
 
 /** The first preset, and what an unreadable stored id falls back to. */
 export const DEFAULT_ACCENT_ID = (ACCENT_PRESETS[0] as AccentPreset).id

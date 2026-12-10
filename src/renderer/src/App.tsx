@@ -1,41 +1,29 @@
 import { lazy, Suspense, useEffect, useState } from "react"
 import { HashRouter as Router, Route, Routes, useLocation } from "react-router-dom"
-import { PiArrowLeftDuotone } from "react-icons/pi"
 import { FiLoader } from "react-icons/fi"
 import { useTranslation } from "react-i18next"
 import { AnimatePresence, motion } from "motion/react"
-import clsx from "clsx"
 
 import { ConfigProvider, useSettingsConfig } from "@renderer/features/config/contexts/ConfigContext"
 import { NotificationsProvider } from "@renderer/contexts/NotificationsContext"
 import { TaskProvider } from "@renderer/contexts/TaskManagerContext"
+import { SombreterreProvider } from "@renderer/features/sombreterre/contexts/SombreterreContext"
 
 import { restoreStoredLanguage } from "./i18n"
 import NotificationsOverlay from "@renderer/components/layout/NotificationsOverlay"
 
 import GlobalActionsWrapper from "@renderer/components/layout/GlobalActionsWrapper"
 import PageErrorBoundary from "@renderer/components/layout/PageErrorBoundary"
-import { LinkButton } from "@renderer/components/ui/Buttons"
+import TopBar from "@renderer/components/layout/TopBar"
 
-// Sombreterre: the side menu, the mod update checker, the ModDB listing prompt and the release
-// notes dialog are RiftLauncher's own and are not mounted. Their pages stay routed, so a
-// notification that links to one (a session report, say) still lands somewhere.
+// Sombreterre: the launcher is the wiki's top menu over three pages. RiftLauncher's own screens
+// (installations, versions, the ModDB browser, help) are not routed any more; their code stays in the
+// tree as the fork's base. The session report is the one exception: a failed launch's notification
+// offers it (useLaunchGame), so it keeps its route.
 const SombreterreHome = lazy(() => import("@renderer/features/sombreterre/pages/SombreterreHome"))
-const ListInslallations = lazy(() => import("@renderer/features/installations/pages/ListInstallations"))
-const AddInslallation = lazy(() => import("@renderer/features/installations/pages/AddInstallation"))
-const EditInslallation = lazy(() => import("@renderer/features/installations/pages/EditInstallation"))
-const ManageInstallationBackups = lazy(() => import("@renderer/features/installations/pages/ManageInstallationBackups"))
-const ManageInstallationWorlds = lazy(() => import("@renderer/features/installations/pages/ManageInstallationWorlds"))
-const SessionReport = lazy(() => import("@renderer/features/installations/pages/SessionReport"))
-const ManageInstallationMods = lazy(() => import("@renderer/features/installations/pages/ManageMods"))
-const ManageInstallationServers = lazy(() => import("@renderer/features/servers/pages/ManageInstallationServers"))
-const ListVersions = lazy(() => import("@renderer/features/versions/pages/ListVersions"))
-const AddVersion = lazy(() => import("@renderer/features/versions/pages/AddVersion"))
-const LookForAVersion = lazy(() => import("@renderer/features/versions/pages/LookForAVersion"))
-const ListMods = lazy(() => import("@renderer/features/mods/pages/ListMods"))
-const InstallMod = lazy(() => import("@renderer/features/mods/pages/InstallMod"))
+const OptionalModsPage = lazy(() => import("@renderer/features/sombreterre/pages/OptionalModsPage"))
 const ConfigPage = lazy(() => import("@renderer/features/config/pages/ConfigPage"))
-const InfoAndHelpPage = lazy(() => import("./features/info/pages/InfoAndHelpPage"))
+const SessionReport = lazy(() => import("@renderer/features/installations/pages/SessionReport"))
 
 function App(): JSX.Element {
   useEffect(() => {
@@ -54,20 +42,15 @@ function App(): JSX.Element {
         <TaskProvider>
           <Router>
             <GlobalActionsWrapper>
-              <div
-                className={clsx(
-                  "relative w-screen h-screen select-none bg-image-vs bg-center bg-cover",
-                  "before:absolute before:left-0 before:top-0 before:w-full before:h-full before:backdrop-blur-[2px]"
-                )}
-              >
-                <div className="w-full h-full flex bg-zinc-950/70">
+              <SombreterreProvider>
+                <div className="relative w-screen h-screen flex flex-col select-none bg-zinc-950">
                   <Loader />
 
-                  <BackToHome />
+                  <TopBar />
 
                   {/* min-w-0: a flex item will not shrink below its content by default, so one row that cannot
                       wrap would widen the page past the window and cut off the controls on its right. */}
-                  <main className="relative w-full h-full flex-1 min-w-0">
+                  <main className="relative w-full flex-1 min-h-0 min-w-0">
                     <Suspense fallback={<RouteLoader />}>
                       <AnimatedRoutes />
                     </Suspense>
@@ -75,7 +58,7 @@ function App(): JSX.Element {
 
                   <NotificationsOverlay />
                 </div>
-              </div>
+              </SombreterreProvider>
             </GlobalActionsWrapper>
           </Router>
         </TaskProvider>
@@ -94,37 +77,13 @@ function AnimatedRoutes(): JSX.Element {
       <AnimatePresence mode="wait">
         <Routes location={location} key={location.pathname}>
           <Route path="/" element={<AnimatedRoute element={<SombreterreHome />} />} />
-          <Route path="/installations" element={<AnimatedRoute element={<ListInslallations />} />} />
-          <Route path="/installations/add" element={<AnimatedRoute element={<AddInslallation />} />} />
-          <Route path="/installations/edit/:id" element={<AnimatedRoute element={<EditInslallation />} />} />
-          <Route path="/installations/backups/:id" element={<AnimatedRoute element={<ManageInstallationBackups />} />} />
-          <Route path="/installations/worlds/:id" element={<AnimatedRoute element={<ManageInstallationWorlds />} />} />
-          <Route path="/installations/report/:id" element={<AnimatedRoute element={<SessionReport />} />} />
-          <Route path="/installations/mods/:id" element={<AnimatedRoute element={<ManageInstallationMods />} />} />
-          <Route path="/installations/servers/:id" element={<AnimatedRoute element={<ManageInstallationServers />} />} />
-          <Route path="/versions" element={<AnimatedRoute element={<ListVersions />} />} />
-          <Route path="/versions/add" element={<AnimatedRoute element={<AddVersion />} />} />
-          <Route path="/versions/look-for-a-version" element={<AnimatedRoute element={<LookForAVersion />} />} />
-          <Route path="/mods" element={<AnimatedRoute element={<ListMods />} />} />
-          <Route path="/mods/install/:modid" element={<AnimatedRoute element={<InstallMod />} />} />
+          <Route path="/optional-mods" element={<AnimatedRoute element={<OptionalModsPage />} />} />
           <Route path="/config" element={<AnimatedRoute element={<ConfigPage />} />} />
-          <Route path="/info-and-help" element={<AnimatedRoute element={<InfoAndHelpPage />} />} />
+          <Route path="/installations/report/:id" element={<AnimatedRoute element={<SessionReport />} />} />
+          <Route path="*" element={<AnimatedRoute element={<SombreterreHome />} />} />
         </Routes>
       </AnimatePresence>
     </PageErrorBoundary>
-  )
-}
-
-/** The way back to the one screen players need, on every page that is not it. */
-function BackToHome(): JSX.Element | null {
-  const { t } = useTranslation()
-  const location = useLocation()
-  if (location.pathname === "/") return null
-
-  return (
-    <div className="absolute bottom-2 left-2 z-99">
-      <LinkButton to="/" title={t("generic.goBack")} size="md" variant="secondary" icon={<PiArrowLeftDuotone />} />
-    </div>
   )
 }
 
@@ -190,15 +149,15 @@ export function Loader(): JSX.Element {
           initial={{ opacity: 1 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="absolute top-0 left-0 w-full h-full flex items-center justify-center bg-image-vs bg-center bg-cover z-1000"
+          className="absolute top-0 left-0 w-full h-full flex items-center justify-center bg-black bg-image-vs bg-center bg-no-repeat bg-[length:auto_88%] z-1000"
         >
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, transition: { delay: 0.5 } }}
             exit={{ opacity: 0 }}
-            className="w-full h-full flex flex-col gap-4 items-center justify-center bg-zinc-950/70 backdrop-blur-xs"
+            className="w-full h-full flex flex-col gap-4 items-center justify-center bg-zinc-950/70"
           >
-            <h1 className="text-4xl">{t("components.loader.title")}</h1>
+            <h1 className="font-serif text-4xl [font-variant:small-caps] tracking-[0.1em]">{t("components.loader.title")}</h1>
             <p className="text-xl">{t("components.loader.desc")}</p>
             <p className="pt-4">
               <FiLoader className="animate-spin text-5xl text-zinc-400 " />
@@ -212,7 +171,7 @@ export function Loader(): JSX.Element {
 
 function RouteLoader(): JSX.Element {
   return (
-    <div className="w-full h-full flex items-center justify-center bg-zinc-950/20">
+    <div className="w-full h-full flex items-center justify-center">
       <FiLoader className="animate-spin text-4xl text-zinc-400" />
     </div>
   )

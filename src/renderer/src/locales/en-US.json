@@ -898,9 +898,11 @@
       "optionalMods": {
         "title": "Optional mods",
         "why": "The server allows these mods and no others. Your choice applies the next time you press Play.",
-        "close": "Close",
         "otherCategory": "Other",
-        "needsOptimumOff": "Not available while Optimum is on. Turn Optimum off in Settings to use it."
+        "needsOptimumOff": "Not available while Optimum is on. Turn Optimum off in Settings to use it.",
+        "unlinked": "Link your Discord account from the Play page to see the server's optional mods.",
+        "empty": "The server offers no optional mods for now.",
+        "loading": "Loading the optional mods"
       },
       "ticketFailed": {
         "not-linked": "Game not started: this launcher is no longer linked to Discord. Link it again from the home screen.",
@@ -916,7 +918,7 @@
       "players": {
         "loading": "Looking for the server…",
         "online": "{{online}} / {{max}} players online",
-        "offline": "Server unreachable"
+        "offline": "Server closed or out of reach"
       },
       "launcherUpdate": {
         "checking": "Checking for a launcher update…",
@@ -953,7 +955,8 @@
           "discord-unavailable": "The server cannot reach Discord right now. Try again in a moment.",
           "unreachable": "The server did not answer. Try again in a moment."
         },
-        "retry": "Browser closed or crashed? Click again to start the link over."
+        "retry": "Browser closed or crashed? Click again to start the link over.",
+        "linkedAs": "Linked to"
       },
       "metrics": {
         "title": "Help us improve The Exiles of Shadowland",
@@ -968,6 +971,15 @@
       "optimum": {
         "setting": "Optimum",
         "settingDesc": "Plays with Optimum, the performance patch the server recommends. Turn it off if it causes problems: the next Play installs plain Vintage Story next to it (one more download, the first time only) and plays that. Turn it on again to go back to the Optimum version."
+      },
+      "motto": "“All we had left were our names. Someone knew them.”",
+      "nav": {
+        "label": "Launcher menu",
+        "play": "Play",
+        "optionalMods": "Optional mods",
+        "settings": "Settings",
+        "wiki": "Wiki",
+        "discord": "Discord"
       }
     }
   },

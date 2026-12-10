@@ -4,20 +4,44 @@
   --breakpoint-3xl: 120rem;
 
   /*
-   * vs/vsl/vsd is one brand ramp. vs and vsd are fills that carry light text on top, so they stay
-   * put. vsl is the only one of the three ever used as text (text-vsl links, plus two status
-   * icons), and it always renders through a translucent zinc-950 scrim stack over whatever
-   * background image the player picked, never on a real white surface. The worst case is that
-   * scrim over a white image, which composites to about #353537, so vsl is lightened (not
-   * darkened) to clear 4.5:1 there; see tests/text-contrast.test.ts.
+   * The palette is the Sombreterre wiki's (Tiisma/EoS_Wiki, site/assets/site.css), so the launcher
+   * and the wiki read as one place. vs/vsl/vsd is the wiki's ember: vsl is its light ember, used as
+   * text on the night background; vs and vsd are fills that carry light label text, so they sit a
+   * little darker than the wiki's own button to keep that label above 4.5:1.
+   * See tests/text-contrast.test.ts.
    */
-  --color-vs: #7e501e;
-  --color-vsl: #d49754;
-  --color-vsd: #4f3110;
-  --color-zinc-750: #313136;
-  --color-zinc-850: #212122;
+  --color-vs: #924617;
+  --color-vsl: #f0a35e;
+  --color-vsd: #6e3413;
 
-  --background-image-image-vs: url("./assets/sombreterre/background.jpg");
+  /*
+   * The zinc ramp, repainted with the wiki's night, slate and bone, so every existing panel,
+   * scrim and muted label takes the wiki's tones without each call site naming new colours.
+   */
+  --color-zinc-50: #faf7f0;
+  --color-zinc-100: #efe6d2;
+  --color-zinc-200: #e3d8c1;
+  --color-zinc-300: #cfc4ad;
+  --color-zinc-400: #b9ae98;
+  --color-zinc-500: #8a8170;
+  --color-zinc-600: #4a5262;
+  --color-zinc-700: #283140;
+  --color-zinc-750: #232b38;
+  --color-zinc-800: #1d2430;
+  --color-zinc-850: #171d27;
+  --color-zinc-900: #141922;
+  --color-zinc-950: #0d0f14;
+
+  /* The wiki's named tones, for the frame, the waves and the parchment sheets. */
+  --color-flesh: #6b1f26;
+  --color-flesh-dark: #3d1015;
+  --color-frame: #4a141b;
+  --color-ink: #24201a;
+  --color-parchment: #f4ecdc;
+
+  --font-serif: "Palatino Linotype", "Book Antiqua", Palatino, "P052", "URW Palladio L", "TeX Gyre Pagella", "Iowan Old Style", Georgia, serif;
+
+  --background-image-image-vs: url("./assets/sombreterre/background.png");
 }
 
 @layer utilities {
@@ -124,5 +148,25 @@ html[data-uiscale="150"] {
 
 *::-webkit-scrollbar-thumb {
   border-radius: 5px;
-  background-color: #7e501e;
+  background-color: var(--color-vs);
+}
+
+/* The wiki's wave band, the flesh edge over the night sea, along the top of a framed scene. */
+.sombreterre-waves {
+  background: url("./assets/sombreterre/waves.svg") repeat-x;
+  background-size: 64px 24px;
+}
+
+/* The wiki's frieze, under a parchment sheet's banner. */
+.sombreterre-frieze {
+  background: url("./assets/sombreterre/frieze.svg") repeat-x;
+}
+
+/* The wiki's parchment: the paper colour under its stains, veiled 15 % so text reads. */
+.sombreterre-parchment {
+  background-color: var(--color-parchment);
+  background-image: linear-gradient(rgba(244, 236, 220, 0.15), rgba(244, 236, 220, 0.15)), url("./assets/sombreterre/paper-stains.png");
+  background-size:
+    auto,
+    900px 900px;
 }

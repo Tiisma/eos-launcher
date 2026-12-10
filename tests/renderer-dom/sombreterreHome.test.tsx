@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event"
 
 import { TaskProvider } from "@renderer/contexts/TaskManagerContext"
 import SombreterreHome from "@renderer/features/sombreterre/pages/SombreterreHome"
+import { SombreterreProvider } from "@renderer/features/sombreterre/contexts/SombreterreContext"
 
 import { installMockWindowApi } from "./helpers/windowApi"
 import { renderWithProviders } from "./helpers/render"
@@ -25,7 +26,9 @@ function renderHome(
   })
   renderWithProviders(
     <TaskProvider>
-      <SombreterreHome />
+      <SombreterreProvider>
+        <SombreterreHome />
+      </SombreterreProvider>
     </TaskProvider>
   )
   return api
@@ -74,7 +77,12 @@ describe("the Sombreterre home screen", () => {
     renderHome({ linked: true, discordName: "alice", membership: "whitelisted" })
 
     expect(await screen.findByText("4 / 32 players online")).toBeTruthy()
-    expect(screen.getByRole("button", { name: "Unlink Discord" })).toBeTruthy()
+  })
+
+  it("says the server is closed when it does not answer", async () => {
+    renderHome(WHITELISTED, { ok: false })
+
+    expect(await screen.findByText("Server closed or out of reach")).toBeTruthy()
   })
 
   it("offers Play once the launcher is known to be up to date", async () => {
@@ -115,7 +123,9 @@ describe("the Sombreterre home screen", () => {
     })
     renderWithProviders(
       <TaskProvider>
-        <SombreterreHome />
+        <SombreterreProvider>
+          <SombreterreHome />
+        </SombreterreProvider>
       </TaskProvider>
     )
 
@@ -148,110 +158,5 @@ describe("the Sombreterre home screen", () => {
     renderHome(WHITELISTED, undefined, { status: "waiting-for-game", version: "0.1.2" })
 
     expect(await screen.findByText("EoS Launcher 0.1.2 is ready. It installs as soon as the game is closed.")).toBeTruthy()
-  })
-
-  it("lets a linked player pick the optional mods the server offers, and shows nothing when there are none", async () => {
-    const api = renderHome({ linked: true, discordName: "alice", membership: "whitelisted" })
-    await act(async () => {})
-    expect(screen.queryByRole("button", { name: /optional mods/i })).toBeNull()
-    expect(api.sombreterre.optionalMods).toHaveBeenCalled()
-  })
-
-  it("saves a ticked optional mod", async () => {
-    const choose = vi.fn(async () => undefined)
-    installMockWindowApi({
-      sombreterre: {
-        accountState: vi.fn(async () => ({ linked: true as const, discordName: "alice", membership: "whitelisted" as const })),
-        serverStatus: vi.fn(async () => ({ ok: true as const, online: 1, max: 2 })),
-        optionalMods: vi.fn(async () => [{ modid: "shaders", version: "2.0.0", name: "Nice shaders", description: "Pretty light", optimumCompatible: true, chosen: false }]),
-        chooseOptionalMod: choose
-      },
-      appUpdater: { getState: vi.fn(async () => ({ status: "up-to-date" as const })) }
-    })
-    renderWithProviders(
-      <TaskProvider>
-        <SombreterreHome />
-      </TaskProvider>
-    )
-    await userEvent.click(await screen.findByRole("button", { name: /optional mods/i }))
-    await userEvent.click(await screen.findByRole("checkbox", { name: /nice shaders/i }))
-    await waitFor(() => expect(choose).toHaveBeenCalledWith("shaders", true))
-    await waitFor(() => expect((screen.getByRole("checkbox", { name: /nice shaders/i }) as HTMLInputElement).checked).toBe(true))
-  })
-
-  it("groups the optional mods by the server's categories, and keeps VSPT off while Optimum is on", async () => {
-    const choose = vi.fn(async () => undefined)
-    installMockWindowApi({
-      sombreterre: {
-        accountState: vi.fn(async () => ({ linked: true as const, discordName: "alice", membership: "whitelisted" as const })),
-        serverStatus: vi.fn(async () => ({ ok: true as const, online: 1, max: 2 })),
-        optionalMods: vi.fn(async () => [
-          { modid: "vspt", version: "4.1.0", name: "VSPT", description: "", category: "Graphics", optimumCompatible: false, chosen: true },
-          { modid: "sparkvs", version: "1.0.0", name: "SparkVS", description: "", category: "Tools", optimumCompatible: true, chosen: false },
-          { modid: "sheydermod", version: "2.1.1", name: "SheyderMod", description: "", category: "Graphics", optimumCompatible: true, chosen: false },
-          { modid: "loose", version: "1.0.0", name: "Loose mod", description: "", optimumCompatible: true, chosen: false }
-        ]),
-        chooseOptionalMod: choose
-      },
-      appUpdater: { getState: vi.fn(async () => ({ status: "up-to-date" as const })) }
-    })
-    renderWithProviders(
-      <TaskProvider>
-        <SombreterreHome />
-      </TaskProvider>
-    )
-    await userEvent.click(await screen.findByRole("button", { name: /optional mods/i }))
-
-    const headings = (await screen.findAllByRole("heading", { level: 3 })).map((heading) => heading.textContent)
-    expect(headings).toEqual(["Graphics", "Tools", "Other"])
-
-    const vspt = screen.getByRole("checkbox", { name: /vspt/i }) as HTMLInputElement
-    expect(vspt.disabled).toBe(true)
-    expect(vspt.checked).toBe(false)
-    expect(screen.getByText(/not available while optimum is on/i)).toBeTruthy()
-    await userEvent.click(vspt)
-    expect(choose).not.toHaveBeenCalled()
-  })
-
-  it("clears the game cache only after asking", async () => {
-    const api = renderHome({ linked: true, discordName: "alice", membership: "whitelisted" })
-    const clear = api.sombreterre.clearGameCache as ReturnType<typeof vi.fn>
-    clear.mockResolvedValue({ ok: true })
-    await userEvent.click(await screen.findByRole("button", { name: /clear cache/i }))
-    expect(clear).not.toHaveBeenCalled()
-    await userEvent.click(await screen.findByRole("button", { name: /^clear$/i }))
-    await waitFor(() => expect(clear).toHaveBeenCalledTimes(1))
-  })
-
-  it("gets the optional mods button once a server that was down answers", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    try {
-      const optionalMods = vi
-        .fn<() => Promise<SombreterreOptionalMod[] | null>>()
-        .mockResolvedValueOnce(null)
-        .mockResolvedValue([{ modid: "shaders", version: "2.0.0", name: "Nice shaders", description: "", optimumCompatible: true, chosen: false }])
-      installMockWindowApi({
-        sombreterre: {
-          accountState: vi.fn(async () => ({ linked: true as const, discordName: "alice", membership: "whitelisted" as const })),
-          serverStatus: vi.fn(async () => ({ ok: false as const })),
-          optionalMods
-        },
-        appUpdater: { getState: vi.fn(async () => ({ status: "up-to-date" as const })) }
-      })
-      renderWithProviders(
-        <TaskProvider>
-          <SombreterreHome />
-        </TaskProvider>
-      )
-      await waitFor(() => expect(optionalMods).toHaveBeenCalledTimes(1))
-      expect(screen.queryByRole("button", { name: /optional mods/i })).toBeNull()
-
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(15_000)
-      })
-      expect(await screen.findByRole("button", { name: /optional mods/i })).toBeTruthy()
-    } finally {
-      vi.useRealTimers()
-    }
   })
 })

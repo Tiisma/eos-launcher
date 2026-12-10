@@ -57,7 +57,7 @@ export interface SombreterreProfile {
   importLegacyUserData: boolean
   /**
    * Whether players may pick another launcher background. Off: the launcher always paints the
-   * bundled src/renderer/src/assets/sombreterre/background.jpg, whatever an older config stored.
+   * bundled src/renderer/src/assets/sombreterre/background.png, whatever an older config stored.
    */
   backgroundPicker: boolean
 }

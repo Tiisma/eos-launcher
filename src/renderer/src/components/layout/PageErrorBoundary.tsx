@@ -83,7 +83,6 @@ function PageErrorFallback({ onReset }: Readonly<{ onReset: () => void }>): JSX.
             <div ref={actionRef}>
               <ButtonsWrapper>
                 <FormButton title={t("components.pageError.goHome")} onClick={() => recoverTo("/")} variant="primary" size="md" />
-                <FormButton title={t("components.pageError.goToInfoAndHelp")} onClick={() => recoverTo("/info-and-help")} variant="secondary" size="md" />
               </ButtonsWrapper>
             </div>
           </div>

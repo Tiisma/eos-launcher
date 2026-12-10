@@ -17,16 +17,16 @@ function themeHex(name: string): string {
 }
 
 describe("accent presets", () => {
-  it("lists between six and eight presets, the current brand color first as the default", () => {
-    assert.ok(ACCENT_PRESETS.length >= 6 && ACCENT_PRESETS.length <= 8, `expected 6 to 8 presets, found ${ACCENT_PRESETS.length}`)
+  it("lists the wiki's ember alone, as the default: Sombreterre offers no accent choice", () => {
+    assert.equal(ACCENT_PRESETS.length, 1)
     assert.equal(ACCENT_PRESETS[0]?.id, DEFAULT_ACCENT_ID)
   })
 
-  it("keeps Amber byte-identical to the shipped brand ramp in styles.css", () => {
-    const amber = ACCENT_PRESETS[0]
-    assert.equal(amber?.light, themeHex("vsl"))
-    assert.equal(amber?.mid, themeHex("vs"))
-    assert.equal(amber?.dark, themeHex("vsd"))
+  it("keeps Ember byte-identical to the shipped brand ramp in styles.css", () => {
+    const ember = ACCENT_PRESETS[0]
+    assert.equal(ember?.light, themeHex("vsl"))
+    assert.equal(ember?.mid, themeHex("vs"))
+    assert.equal(ember?.dark, themeHex("vsd"))
   })
 
   it("gives every preset a unique id, a name and three distinct, well-formed hex stops", () => {
@@ -50,13 +50,15 @@ describe("accent ids", () => {
   })
 
   it("refuses anything the palette does not list", () => {
-    for (const value of ["#d49754", "AMBER", "", "a".repeat(65), 3, null, undefined, {}, ["amber"]]) {
+    for (const value of ["#d49754", "EMBER", "", "a".repeat(65), 3, null, undefined, {}, ["ember"]]) {
       assert.equal(isAccentColorId(value), false, String(value))
     }
   })
 
   it("normalizes anything unusable to the shipped default", () => {
-    assert.equal(normalizeAccentColorId("teal"), "teal")
+    assert.equal(normalizeAccentColorId("ember"), "ember")
+    // An accent an older launcher let the player pick falls back to the wiki's ember.
+    assert.equal(normalizeAccentColorId("teal"), DEFAULT_ACCENT_ID)
     assert.equal(normalizeAccentColorId(undefined), DEFAULT_ACCENT_ID)
     assert.equal(normalizeAccentColorId("#d49754"), DEFAULT_ACCENT_ID)
   })

@@ -144,7 +144,9 @@ export const REDIRECT_URL_RULES: readonly UrlRule[] = [
 ]
 
 export const BROWSER_URL_RULES: readonly UrlRule[] = [
-  { hostname: "discord.gg", pathPrefixes: ["/vQm6z2urZs"] },
+  // The Sombreterre server's Discord, from the top menu, and Stratum's, which RiftLauncher's own
+  // screens still name.
+  { hostname: "discord.gg", pathPrefixes: ["/8EQmAP2DMX", "/vQm6z2urZs"] },
   { hostname: "github.com", pathPrefixes: ["/StratumServer/RiftLauncher"] },
   // This fork's own repository: its privacy policy, offered from the sign-in dialog.
   { hostname: "github.com", pathPrefixes: ["/Tiisma/eos-launcher"] },
@@ -154,6 +156,8 @@ export const BROWSER_URL_RULES: readonly UrlRule[] = [
   { hostname: "mods.vintagestory.at", pathPrefixes: ["/show"] },
   // The launcher's own docs, offered from the missing-.NET notification (#397).
   { hostname: "riftlauncher.stratumvs.dev", pathPrefixes: ["/docs"] },
+  // The Sombreterre wiki, from the top menu. Its own site only, not GitHub Pages at large.
+  { hostname: "tiisma.github.io", pathPrefixes: ["/EoS_Wiki/"] },
   { hostname: "wiki.vintagestory.at", pathPrefixes: ["/"] },
   { hostname: "www.youtube.com", pathPrefixes: ["/watch"] }
 ]

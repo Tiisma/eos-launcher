@@ -14,10 +14,10 @@ import { renderWithProviders } from "./helpers/render"
  */
 const SECRET = "sk-live-9f3a2b1c8d7e6f5a"
 
-// The page ManageMods route renders, replaced by one that throws the way beta.7's did: a
+// The optional mods page, replaced by one that throws the way beta.7's mods page did: a
 // TypeError raised on the very first render, before anything is on screen (#370).
-vi.mock("@renderer/features/installations/pages/ManageMods", () => ({
-  default: function ExplodingManageMods(): JSX.Element {
+vi.mock("@renderer/features/sombreterre/pages/OptionalModsPage", () => ({
+  default: function ExplodingOptionalModsPage(): JSX.Element {
     throw new TypeError("Cannot read properties of null (reading 'toLowerCase')")
   }
 }))
@@ -79,15 +79,15 @@ describe("a page that throws", () => {
   silenceReactErrorLogging()
 
   beforeEach(() => {
-    window.location.hash = "#/installations/mods/1"
+    window.location.hash = "#/optional-mods"
   })
 
   it("shows the fallback in the page area while the shell stays mounted", async () => {
     renderApp()
 
     expect(await findFallback()).toBeTruthy()
-    // The way back home lives outside <main>, so it survives the page that threw.
-    expect(screen.getByRole("link", { name: "Go back" })).toBeTruthy()
+    // The top menu lives outside <main>, so it survives the page that threw.
+    expect(screen.getByRole("link", { name: "Play" })).toBeTruthy()
   })
 
   it("tells the player the launcher still works and where the log is", async () => {
@@ -109,7 +109,7 @@ describe("a page that throws", () => {
     expect(logged).toContain("TypeError")
     expect(logged).toContain("null-property-read")
     expect(logged).toContain("Component stack:")
-    expect(logged).toContain("ExplodingManageMods")
+    expect(logged).toContain("ExplodingOptionalModsPage")
   })
 
   it("focuses the way out and navigates home when it is taken", async () => {
@@ -166,9 +166,10 @@ describe("a home page that throws", () => {
 
     await findFallback()
 
-    await user.click(screen.getByRole("button", { name: "Open Info & Help" }))
+    // The top menu is outside the boundary, so another page is always one click away.
+    await user.click(screen.getByRole("link", { name: "Settings" }))
 
-    expect(await screen.findByRole("heading", { name: "EoS Launcher Info & Help" })).toBeTruthy()
+    expect(await screen.findByRole("heading", { name: "Settings" })).toBeTruthy()
     expect(screen.queryByRole("alert", { name: "This page couldn't be displayed" })).toBeNull()
   })
 

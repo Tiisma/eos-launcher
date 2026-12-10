@@ -35,6 +35,10 @@ export default defineConfig({
   },
   renderer: {
     build: {
+      // Never inline an asset as a data: URL. The CSP's img-src allows 'self' and no data:, so a
+      // small picture Vite would inline (the wiki's wave band and frieze, under 4 KB) would be
+      // blocked; served as a file, it passes the policy as it stands.
+      assetsInlineLimit: 0,
       rollupOptions: {
         external: ["*.json"]
       }

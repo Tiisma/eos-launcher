@@ -933,9 +933,11 @@
       "optionalMods": {
         "title": "Mods optionnels",
         "why": "Le serveur autorise ces mods et aucun autre. Ton choix s'applique la prochaine fois que tu appuies sur Jouer.",
-        "close": "Fermer",
         "otherCategory": "Autres",
-        "needsOptimumOff": "Indisponible tant qu'Optimum est activé. Désactive Optimum dans les Paramètres pour l'utiliser."
+        "needsOptimumOff": "Indisponible tant qu'Optimum est activé. Désactive Optimum dans les Paramètres pour l'utiliser.",
+        "unlinked": "Relie ton compte Discord depuis la page Jouer pour voir les mods optionnels du serveur.",
+        "empty": "Le serveur ne propose aucun mod optionnel pour l'instant.",
+        "loading": "Chargement des mods optionnels"
       },
       "ticketFailed": {
         "not-linked": "Jeu non lancé : ce launcher n'est plus lié à Discord. Lie-le à nouveau depuis l'accueil.",
@@ -951,7 +953,7 @@
       "players": {
         "loading": "Recherche du serveur…",
         "online": "{{online}} / {{max}} joueurs en ligne",
-        "offline": "Serveur injoignable"
+        "offline": "Serveur fermé ou injoignable"
       },
       "launcherUpdate": {
         "checking": "Recherche d'une mise à jour du launcher…",
@@ -988,7 +990,8 @@
           "discord-unavailable": "Le serveur n'arrive pas à joindre Discord pour le moment. Réessaie dans un instant.",
           "unreachable": "Le serveur n'a pas répondu. Réessaie dans un instant."
         },
-        "retry": "Navigateur fermé ou planté ? Clique à nouveau pour relancer la liaison."
+        "retry": "Navigateur fermé ou planté ? Clique à nouveau pour relancer la liaison.",
+        "linkedAs": "Lié à"
       },
       "metrics": {
         "title": "Aidez-nous à améliorer Les Exilés de Sombreterre",
@@ -1003,6 +1006,15 @@
       "optimum": {
         "setting": "Optimum",
         "settingDesc": "Joue avec Optimum, le patch de performances recommandé par le serveur. Désactivez-le s'il pose problème : le prochain Jouer installe Vintage Story d'origine à côté (un téléchargement de plus, la première fois seulement) et lance celui-ci. Réactivez-le pour revenir à la version Optimum."
+      },
+      "motto": "« Il ne nous restait que nos noms. Quelqu'un les connaissait. »",
+      "nav": {
+        "label": "Menu du launcher",
+        "play": "Jouer",
+        "optionalMods": "Mods optionnels",
+        "settings": "Paramètres",
+        "wiki": "Wiki",
+        "discord": "Discord"
       }
     }
   },

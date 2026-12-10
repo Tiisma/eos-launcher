@@ -228,8 +228,10 @@ function assertReadable(label: string, text: Layer, stack: readonly Layer[], flo
 }
 
 // Every scrim this pass moved, read where it ships.
-const shell = scrim("App.tsx", /w-full h-full flex bg-zinc-950\/(\d+)/)
-const loader = scrim("App.tsx", /justify-center bg-zinc-950\/(\d+) backdrop-blur-xs/)
+// Sombreterre: the shell is the wiki's night, opaque; the background picture is drawn only inside
+// the Play page's frame, under no text but its own title, which carries a shadow.
+const shell = fixed("zinc-950", 1)
+const loader = scrim("App.tsx", /justify-center bg-zinc-950\/(\d+)"/)
 const menu = scrim("components/layout/MainMenu.tsx", /p-2 bg-zinc-950\/(\d+)/)
 const section = scrim("components/ui/DropdownSection.tsx", /before:backdrop-blur-sm before:bg-zinc-950\/(\d+)/)
 const listPanel = scrim("components/ui/List.tsx", /before:backdrop-blur-sm before:bg-zinc-950\/(\d+)/)
@@ -735,7 +737,6 @@ describe("the brand accent where it carries text", () => {
       ["add installation start-params link", /startParamsLink=\{[\s\S]*?<NormalButton[\s\S]*?variant="link"/, "features/installations/pages/AddInstallation.tsx", FORM_SECTION],
       ["edit installation start-params link", /startParamsLink=\{[\s\S]*?<NormalButton[\s\S]*?variant="link"/, "features/installations/pages/EditInstallation.tsx", FORM_SECTION],
       ["logs folder link", /folderlink:\s*\([\s\S]*?<NormalButton[\s\S]*?variant="link"/, "features/info/pages/InfoAndHelpPage.tsx", FORM_SECTION],
-      ["config help translate link", /openOnBrowser\(HELP_TRANSLATE_URL\)[\s\S]{0,120}variant="link"/, "features/config/pages/ConfigPage.tsx", FORM_SECTION],
       ["no installed mods link", /link:\s*\([\s\S]*?<LinkButton[\s\S]*?variant="link"/, "features/mods/components/NoInstalledModsNotice.tsx", LIST_PANEL],
       ["mods section issues link", /openExternalLink\(ISSUES_URL\)[\s\S]{0,120}variant="link"/, "features/mods/components/InstalledModsSectionHeader.tsx", LIST_PANEL],
       ["mods section discord link", /openExternalLink\(DISCORD_URL\)[\s\S]{0,120}variant="link"/, "features/mods/components/InstalledModsSectionHeader.tsx", LIST_PANEL],
@@ -808,15 +809,6 @@ describe("the brand accent where it carries text", () => {
       const light = luminance(hexRgb(preset.light))
       assert.ok(dark < mid && mid < light, `the ${preset.id} ramp should stay dark-to-light in that order`)
     }
-
-    // The ConfigPage tile border and the accent swatch itself have a different backdrop on each of
-    // their two edges, so there is no single ratio to assert here. Inside is the player's own
-    // thumbnail, or the swatch's own fill once selected. Outside is the section panel over the
-    // shell, which is FORM_SECTION above, so the accent's ratio on that edge is already pinned by
-    // the link assertions against a stricter floor than a border needs, for every preset. What is
-    // left is the width, which is what keeps hue from being the only mark of the selected state, so
-    // this checks the border is still 2px and still --color-vsl wherever the accent marks a choice.
-    match("features/config/pages/ConfigPage.tsx", /selected \? "border-2 border-vsl" : "border border-zinc-400\/5"/)
   })
 })
 

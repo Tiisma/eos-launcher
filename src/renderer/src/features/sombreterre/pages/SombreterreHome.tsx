@@ -1,19 +1,13 @@
 import { useTranslation } from "react-i18next"
 import { FiLoader } from "react-icons/fi"
-import { PiDiscordLogoDuotone, PiGearDuotone, PiUsersDuotone } from "react-icons/pi"
+import { PiDiscordLogoDuotone } from "react-icons/pi"
+import clsx from "clsx"
 
 import { SOMBRETERRE_PROFILE } from "@domain/sombreterre/profile"
-import { NormalButton, LinkButton } from "@renderer/components/ui/Buttons"
-import ActivityCenter from "@renderer/components/ui/ActivityCenter"
-import SessionButton from "@renderer/components/ui/SessionButton"
-import logo from "@renderer/assets/sombreterre/logo.png"
-import { useSombreterreGate } from "@renderer/features/sombreterre/hooks/useSombreterreGate"
-import { useSombreterrePlay } from "@renderer/features/sombreterre/hooks/useSombreterrePlay"
-import { useLauncherUpdate } from "@renderer/features/sombreterre/hooks/useLauncherUpdate"
-import ClearCacheButton from "@renderer/features/sombreterre/components/ClearCacheButton"
+import { NormalButton } from "@renderer/components/ui/Buttons"
+import { useSombreterre } from "@renderer/features/sombreterre/contexts/SombreterreContext"
 import LauncherUpdateBanner from "@renderer/features/sombreterre/components/LauncherUpdateBanner"
 import MetricsConsentDialog from "@renderer/features/sombreterre/components/MetricsConsentDialog"
-import OptionalModsButton from "@renderer/features/sombreterre/components/OptionalModsButton"
 import type { SombreterrePhase } from "@renderer/features/sombreterre/hooks/useSombreterrePlay"
 
 const PHASE_KEYS: Record<Exclude<SombreterrePhase, "idle">, string> = {
@@ -25,19 +19,19 @@ const PHASE_KEYS: Record<Exclude<SombreterrePhase, "idle">, string> = {
 }
 
 /**
- * The whole launcher as a player sees it: the server's name over its own background, the players
- * online, and one button. That button links Discord until the launcher is linked, then plays once
- * the server says the account is whitelisted. Account and settings stay reachable from the corners.
- * The launcher's own update is mandatory: while one is checked for, downloaded or installed, Play
- * waits and says why.
+ * The Play page: the server's name over its emblem, the players online, and one button, inside the
+ * wiki's frame (the flesh border and the wave band). The button links Discord until the launcher is
+ * linked, then plays once the server says the account is whitelisted. The launcher's own update is
+ * mandatory: while one is checked for, downloaded or installed, Play waits and says why.
+ *
+ * The emblem is part of the background picture, so the page draws none of its own: the title sits
+ * above it and the controls below it.
  */
 function SombreterreHome(): JSX.Element {
   const { t } = useTranslation()
-  const { phase, syncProgress, ready, play } = useSombreterrePlay()
-  const gate = useSombreterreGate()
-  const launcherUpdate = useLauncherUpdate()
+  const { gate, play: playState, launcherUpdate, busy } = useSombreterre()
+  const { phase, syncProgress, ready, play } = playState
 
-  const busy = phase !== "idle"
   const linked = gate.account?.linked === true
 
   const statusLine =
@@ -49,86 +43,80 @@ function SombreterreHome(): JSX.Element {
           ? t(PHASE_KEYS[phase])
           : gate.account?.linked && gate.account.membership !== "whitelisted"
             ? t(`features.sombreterre.discord.membership.${gate.account.membership}`)
-            : t("features.sombreterre.serverLine", { version: SOMBRETERRE_PROFILE.gameVersion })
+            : ""
 
   return (
-    <div className="relative w-full h-full flex flex-col">
-      <div className="flex items-center justify-between gap-2 p-2">
-        <div className="flex items-center gap-2 w-72">
-          <SessionButton />
-          <ActivityCenter />
+    <div className="w-full h-full p-4 pt-5">
+      <section className="relative w-full h-full flex flex-col items-center justify-between px-10 pt-12 pb-8 text-center bg-black bg-image-vs bg-no-repeat bg-[position:50%_56%] bg-[length:auto_88%] shadow-[0_0_0_6px_var(--color-frame),0_0_0_8px_var(--color-zinc-950),0_18px_50px_rgba(0,0,0,0.55)]">
+        <div className="sombreterre-waves absolute inset-x-0 top-0 h-6" aria-hidden="true" />
+
+        <div className="flex flex-col items-center gap-3">
+          <h1 className="font-serif text-5xl [font-variant:small-caps] tracking-[0.12em] text-zinc-100 [text-shadow:0_2px_12px_#000]">{SOMBRETERRE_PROFILE.name}</h1>
+          <p className="font-serif italic text-zinc-400">{t("features.sombreterre.serverLine", { version: SOMBRETERRE_PROFILE.gameVersion })}</p>
         </div>
-        <div className="flex items-center gap-2">
-          {gate.account?.linked && (
+
+        <div className="flex flex-col items-center gap-4">
+          <PlayersBadge status={gate.status} />
+
+          {linked || gate.account === undefined ? (
             <NormalButton
-              title={t("features.sombreterre.discord.unlink")}
-              size="md"
-              variant="ghost"
-              disabled={busy}
+              title={t("features.sombreterre.play")}
+              variant="primary"
+              size="lg"
+              className="h-16 w-80 font-serif text-2xl tracking-wide shadow-[0_6px_16px_rgba(210,112,46,0.35)]"
+              disabled={busy || !ready || !gate.canPlay || launcherUpdate.blocksPlay}
               onClick={() => {
-                void gate.unlink()
+                void play()
               }}
             >
-              <PiDiscordLogoDuotone />
-              <span className="text-sm">{gate.account.discordName}</span>
+              {busy ? <FiLoader className="animate-spin" /> : <p>{t("features.sombreterre.play")}</p>}
+            </NormalButton>
+          ) : (
+            <NormalButton
+              title={t("features.sombreterre.discord.link")}
+              variant="primary"
+              size="lg"
+              className="h-16 w-80 text-xl"
+              onClick={() => {
+                void gate.link()
+              }}
+            >
+              {gate.linking ? <FiLoader className="animate-spin" /> : <PiDiscordLogoDuotone className="text-3xl" />}
+              <p>{gate.linking ? t("features.sombreterre.discord.linking") : t("features.sombreterre.discord.link")}</p>
             </NormalButton>
           )}
-          {linked && <OptionalModsButton disabled={busy} />}
-          <ClearCacheButton disabled={busy} />
-          <LinkButton to="/config" title={t("components.mainMenu.configTitle")} size="md" icon={<PiGearDuotone />} />
+
+          <p className="text-zinc-300 text-sm min-h-5 max-w-lg">
+            {!linked && gate.account !== undefined ? t(gate.linking ? "features.sombreterre.discord.retry" : "features.sombreterre.discord.why") : statusLine}
+          </p>
+
+          <LauncherUpdateBanner state={launcherUpdate.state} />
         </div>
-      </div>
-
-      <div className="flex-1 flex flex-col items-center justify-center gap-6 text-center">
-        <img src={logo} alt="" className="w-40 h-40 rounded-lg shadow-lg shadow-zinc-950/60" />
-        <h1 className="text-5xl font-bold tracking-wide drop-shadow-lg">{SOMBRETERRE_PROFILE.name}</h1>
-
-        <p className="flex items-center gap-2 text-zinc-200 min-h-6">
-          <PiUsersDuotone className="text-xl" />
-          {gate.status === undefined
-            ? t("features.sombreterre.players.loading")
-            : gate.status.ok
-              ? t("features.sombreterre.players.online", { online: gate.status.online, max: gate.status.max })
-              : t("features.sombreterre.players.offline")}
-        </p>
-
-        {linked || gate.account === undefined ? (
-          <NormalButton
-            title={t("features.sombreterre.play")}
-            variant="primary"
-            size="lg"
-            className="h-16 w-80 text-2xl"
-            disabled={busy || !ready || !gate.canPlay || launcherUpdate.blocksPlay}
-            onClick={() => {
-              void play()
-            }}
-          >
-            {busy ? <FiLoader className="animate-spin" /> : <p>{t("features.sombreterre.play")}</p>}
-          </NormalButton>
-        ) : (
-          <NormalButton
-            title={t("features.sombreterre.discord.link")}
-            variant="primary"
-            size="lg"
-            className="h-16 w-80 text-xl"
-            onClick={() => {
-              void gate.link()
-            }}
-          >
-            {gate.linking ? <FiLoader className="animate-spin" /> : <PiDiscordLogoDuotone className="text-3xl" />}
-            <p>{gate.linking ? t("features.sombreterre.discord.linking") : t("features.sombreterre.discord.link")}</p>
-          </NormalButton>
-        )}
-
-        <p className="text-zinc-300 text-sm min-h-5 max-w-lg">
-          {!linked && gate.account !== undefined ? t(gate.linking ? "features.sombreterre.discord.retry" : "features.sombreterre.discord.why") : statusLine}
-        </p>
-
-        <LauncherUpdateBanner state={launcherUpdate.state} />
-      </div>
+      </section>
 
       <MetricsConsentDialog />
     </div>
+  )
+}
+
+/**
+ * The players online, in green while the server answers and in red while it is shut down or out of
+ * reach, so its state reads at a glance. Neutral until the first answer.
+ */
+function PlayersBadge({ status }: Readonly<{ status: SombreterreServerStatus | undefined }>): JSX.Element {
+  const { t } = useTranslation()
+  const tone =
+    status === undefined ? "border-zinc-400/40 bg-zinc-400/10 text-zinc-300" : status.ok ? "border-[#6fdc8c]/45 bg-[#2ea043]/20 text-[#6fdc8c]" : "border-[#ff8a80]/45 bg-[#c82828]/20 text-[#ff8a80]"
+
+  return (
+    <p role="status" className={clsx("inline-flex items-center gap-2 px-3 py-1 rounded-full border text-sm font-semibold tracking-wide", tone)}>
+      <span aria-hidden="true" className="w-2 h-2 rounded-full bg-current" />
+      {status === undefined
+        ? t("features.sombreterre.players.loading")
+        : status.ok
+          ? t("features.sombreterre.players.online", { online: status.online, max: status.max })
+          : t("features.sombreterre.players.offline")}
+    </p>
   )
 }
 
