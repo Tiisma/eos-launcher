@@ -50,7 +50,7 @@ import { deflateRawSync, crc32 } from "node:zlib"
 const CURRENT_CONFIG_SCHEMA = 9
 const DEFAULT_COMPRESSION_LEVEL = 6
 const DEFAULT_BACKGROUND_ID = "default"
-const DEFAULT_ACCENT_ID = "amber"
+const DEFAULT_ACCENT_ID = "ember"
 const DEFAULT_INSTALLATION_BACKUPS_LIMIT = 3
 
 function usageError(message) {
