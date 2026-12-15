@@ -1,12 +1,12 @@
 import assert from "node:assert/strict"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { delimiter, join } from "node:path"
 import { crc32 } from "node:zlib"
 import { afterEach, beforeEach, describe, it } from "vitest"
 
 import "./helpers/electronMock"
-import { STARTUP_HOOK_FILE, STARTUP_HOOK_FOLDER, installStartupHook, startupHookEnvironment } from "@src/ipc/sombreterreStartupHook"
+import { PERFORMANCE_HOOK_FILE, STARTUP_HOOK_FILE, STARTUP_HOOK_FOLDER, installStartupHook, startupHookEnvironment } from "@src/ipc/sombreterreStartupHook"
 
 /** A STORE-only zip of the given entries, enough for yauzl. */
 function zipOf(entries: Record<string, Buffer>): Buffer {
@@ -94,5 +94,32 @@ describe("sombreterre startup hook", () => {
     seedMod("someothermod.zip", { [`native/${STARTUP_HOOK_FILE}`]: Buffer.from("not ours") })
     await installStartupHook(installation)
     assert.deepEqual(await startupHookEnvironment(installation), {})
+  })
+
+  it("hands both hooks to the game, the menu's first, when the performance mod is installed too", async () => {
+    seedMod("sombreterregate_0.3.0.zip", { [`native/${STARTUP_HOOK_FILE}`]: Buffer.from("gate hook") })
+    seedMod("eosperformance_0.3.0.zip", { [`native/${PERFORMANCE_HOOK_FILE}`]: Buffer.from("performance hook") })
+    await installStartupHook(installation)
+    const performancePath = join(installation, STARTUP_HOOK_FOLDER, PERFORMANCE_HOOK_FILE)
+    assert.equal(readFileSync(performancePath, "utf-8"), "performance hook")
+    assert.deepEqual(await startupHookEnvironment(installation), { DOTNET_STARTUP_HOOKS: [hookPath(), performancePath].join(delimiter) })
+  })
+
+  it("drops the performance hook alone when its mod leaves the pack", async () => {
+    seedMod("sombreterregate_0.3.0.zip", { [`native/${STARTUP_HOOK_FILE}`]: Buffer.from("gate hook") })
+    seedMod("eosperformance_0.3.0.zip", { [`native/${PERFORMANCE_HOOK_FILE}`]: Buffer.from("performance hook") })
+    await installStartupHook(installation)
+    rmSync(join(installation, "Mods", "eosperformance_0.3.0.zip"))
+    await installStartupHook(installation)
+    assert.equal(existsSync(join(installation, STARTUP_HOOK_FOLDER, PERFORMANCE_HOOK_FILE)), false)
+    assert.deepEqual(await startupHookEnvironment(installation), { DOTNET_STARTUP_HOOKS: hookPath() })
+  })
+
+  it("works with the performance hook alone", async () => {
+    seedMod("eosperformance_0.3.0.zip", { [`native/${PERFORMANCE_HOOK_FILE}`]: Buffer.from("performance hook") })
+    await installStartupHook(installation)
+    assert.deepEqual(await startupHookEnvironment(installation), {
+      DOTNET_STARTUP_HOOKS: join(installation, STARTUP_HOOK_FOLDER, PERFORMANCE_HOOK_FILE)
+    })
   })
 })

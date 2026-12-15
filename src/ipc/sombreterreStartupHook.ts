@@ -1,4 +1,4 @@
-import { join } from "node:path"
+import { delimiter, join } from "node:path"
 import fse from "fs-extra"
 import yauzl from "yauzl"
 
@@ -7,22 +7,37 @@ import { getErrorMessage, logMessage } from "@src/utils/logManager"
 const LOG_PREFIX = "[back] [ipc] [ipc/sombreterreStartupHook.ts]"
 
 /**
- * The server's client mod carries a .NET startup hook (SombreterreGate.Startup in the gate repository)
- * in its zip, under native/, which the game's mod loader skips. Started with DOTNET_STARTUP_HOOKS
- * pointing at it, the game shows the server's main menu from its first screen, and the player joins
- * with its Play button, after changing settings if they want to.
+ * Some of the pack's client mods carry a .NET startup hook in their zip, under native/, which the
+ * game's mod loader skips. Started with DOTNET_STARTUP_HOOKS pointing at them, they run before the
+ * game's own Main:
+ * - SombreterreGate.Startup (gate repository): the game shows the server's main menu from its first
+ *   screen, and the player joins with its Play button, after changing settings if they want to.
+ * - EoS_Performance.Startup (EoS_Performance): while the player is in that menu, it reads the pack's
+ *   files and compiles ahead the code the last world load needed, so the next one is shorter.
  *
- * The hook is copied out of the zip after each pack sync, so it always matches the client mod the
- * pack installed, and leaves with it.
+ * Each hook is copied out of its zip after each pack sync, so it always matches the mod the pack
+ * installed, and leaves with it.
  */
 export const STARTUP_HOOK_FOLDER = ".eos-startup"
 export const STARTUP_HOOK_FILE = "SombreterreGate.Startup.dll"
-const STARTUP_HOOK_ENTRY = `native/${STARTUP_HOOK_FILE}`
-const CLIENT_MOD_ARCHIVE = /^sombreterregate[^\\/]*\.zip$/i
+export const PERFORMANCE_HOOK_FILE = "EoS_Performance.Startup.dll"
 const MAX_STARTUP_HOOK_BYTES = 4 * 1024 * 1024
 
+interface StartupHook {
+  /** The mod archive that carries it, in the Installation's Mods folder. */
+  archive: RegExp
+  /** Its file name, under native/ in the archive and in {@link STARTUP_HOOK_FOLDER}. */
+  file: string
+}
+
+/** In the order the runtime calls them: the menu first, then what runs while it is shown. */
+const STARTUP_HOOKS: readonly StartupHook[] = [
+  { archive: /^sombreterregate[^\\/]*\.zip$/i, file: STARTUP_HOOK_FILE },
+  { archive: /^eosperformance[^\\/]*\.zip$/i, file: PERFORMANCE_HOOK_FILE }
+]
+
 /** The hook's bytes out of one archive, or undefined when it has none (or a broken one). Only that one entry is read. */
-function readStartupHook(archivePath: string): Promise<Buffer | undefined> {
+function readStartupHook(archivePath: string, entryName: string): Promise<Buffer | undefined> {
   return new Promise((resolve) => {
     yauzl.open(archivePath, { lazyEntries: true }, (openErr, zip) => {
       if (openErr || !zip) return resolve(undefined)
@@ -35,7 +50,7 @@ function readStartupHook(archivePath: string): Promise<Buffer | undefined> {
       }
 
       zip.on("entry", (entry: yauzl.Entry) => {
-        if (entry.fileName !== STARTUP_HOOK_ENTRY) return zip.readEntry()
+        if (entry.fileName !== entryName) return zip.readEntry()
         if (!(entry.uncompressedSize > 0 && entry.uncompressedSize <= MAX_STARTUP_HOOK_BYTES)) return settle(undefined)
         zip.openReadStream(entry, (streamErr, stream) => {
           if (streamErr || !stream) return settle(undefined)
@@ -62,38 +77,51 @@ function readStartupHook(archivePath: string): Promise<Buffer | undefined> {
 }
 
 /**
- * Puts the client mod's startup hook in the Installation's {@link STARTUP_HOOK_FOLDER}, or removes the
- * folder when the installed client mod has none. Never fails the launch: without the hook, the game
- * shows its own menu until the player has been on the server once.
+ * Puts each startup hook the installed mods carry in the Installation's {@link STARTUP_HOOK_FOLDER}, and
+ * removes those no installed mod carries any more (the folder too, once empty). Never fails the
+ * launch: without the gate's hook the game shows its own menu until the player has been on the
+ * server once; without the performance hook the world simply loads as it always did.
  */
 export async function installStartupHook(installationPath: string): Promise<void> {
   const folder = join(installationPath, STARTUP_HOOK_FOLDER)
+  const modsFolder = join(installationPath, "Mods")
+  const names = await fse.readdir(modsFolder).catch(() => [] as string[])
+  for (const hook of STARTUP_HOOKS) {
+    try {
+      let bytes: Buffer | undefined
+      for (const name of names.filter((candidate) => hook.archive.test(candidate))) {
+        bytes = await readStartupHook(join(modsFolder, name), `native/${hook.file}`)
+        if (bytes) break
+      }
+      const target = join(folder, hook.file)
+      if (!bytes) {
+        await fse.remove(target)
+        continue
+      }
+      await fse.ensureDir(folder)
+      const current = await fse.readFile(target).catch(() => undefined)
+      if (current?.equals(bytes)) continue
+      await fse.writeFile(`${target}.tmp`, bytes)
+      await fse.move(`${target}.tmp`, target, { overwrite: true })
+    } catch (error) {
+      logMessage("warn", `${LOG_PREFIX} [installStartupHook] Could not put ${hook.file} in place: ${getErrorMessage(error)}`)
+    }
+  }
   try {
-    const modsFolder = join(installationPath, "Mods")
-    const names = (await fse.readdir(modsFolder).catch(() => [] as string[])).filter((name) => CLIENT_MOD_ARCHIVE.test(name))
-    let bytes: Buffer | undefined
-    for (const name of names) {
-      bytes = await readStartupHook(join(modsFolder, name))
-      if (bytes) break
-    }
-    if (!bytes) {
-      await fse.remove(folder)
-      return
-    }
-    await fse.ensureDir(folder)
-    const target = join(folder, STARTUP_HOOK_FILE)
-    const current = await fse.readFile(target).catch(() => undefined)
-    if (current?.equals(bytes)) return
-    await fse.writeFile(`${target}.tmp`, bytes)
-    await fse.move(`${target}.tmp`, target, { overwrite: true })
+    const left = await fse.readdir(folder).catch(() => undefined)
+    if (left && !STARTUP_HOOKS.some((hook) => left.includes(hook.file))) await fse.remove(folder)
   } catch (error) {
-    logMessage("warn", `${LOG_PREFIX} [installStartupHook] Could not put the startup hook in place: ${getErrorMessage(error)}`)
+    logMessage("warn", `${LOG_PREFIX} [installStartupHook] Could not remove ${STARTUP_HOOK_FOLDER}: ${getErrorMessage(error)}`)
   }
 }
 
-/** DOTNET_STARTUP_HOOKS for an Installation whose hook is in place (a plain file, not a link), otherwise nothing. */
+/** DOTNET_STARTUP_HOOKS for the hooks in place in an Installation (plain files, not links), otherwise nothing. */
 export async function startupHookEnvironment(installationPath: string): Promise<Record<string, string>> {
-  const hook = join(installationPath, STARTUP_HOOK_FOLDER, STARTUP_HOOK_FILE)
-  const stat = await fse.lstat(hook).catch(() => undefined)
-  return stat?.isFile() ? { DOTNET_STARTUP_HOOKS: hook } : {}
+  const hooks: string[] = []
+  for (const hook of STARTUP_HOOKS) {
+    const path = join(installationPath, STARTUP_HOOK_FOLDER, hook.file)
+    const stat = await fse.lstat(path).catch(() => undefined)
+    if (stat?.isFile()) hooks.push(path)
+  }
+  return hooks.length > 0 ? { DOTNET_STARTUP_HOOKS: hooks.join(delimiter) } : {}
 }
