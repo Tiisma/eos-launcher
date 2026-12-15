@@ -106,7 +106,7 @@ export async function installStartupHook(installationPath: string): Promise<void
       await fse.writeFile(`${target}.tmp`, bytes)
       await fse.move(`${target}.tmp`, target, { overwrite: true })
     } catch (error) {
-      logMessage("warn", `${LOG_PREFIX} [installStartupHook] Could not put ${hook.file} in place: ${getErrorMessage(error)}`)
+      logMessage("warn", `${LOG_PREFIX} [installStartupHook] Could not put a startup hook in place: ${getErrorMessage(error)}`)
     }
   }
   try {

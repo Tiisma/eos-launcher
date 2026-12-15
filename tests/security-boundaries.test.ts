@@ -97,7 +97,7 @@ describe("process and navigation boundaries", () => {
    */
   it("keeps handing EXECUTE_GAME the server bookmark id", () => {
     assert.equal(
-      PRELOAD_SOURCE.includes("ipcRenderer.invoke(IPC_CHANNELS.GAME_MANAGER.EXECUTE_GAME, version, installation, serverId)"),
+      PRELOAD_SOURCE.includes("ipcRenderer.invoke(IPC_CHANNELS.GAME_MANAGER.EXECUTE_GAME, version, installation, serverId, options)"),
       true,
       "the preload stopped carrying the server bookmark id to EXECUTE_GAME"
     )

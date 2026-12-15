@@ -240,6 +240,9 @@ const config = {
   receiveBetaUpdates: null,
   measurePlaySessions: true,
   sombreterreOptimum: true,
+  // Server preloading and kept server data are off until the player turns them on.
+  sombreterrePreloadServer: false,
+  sombreterreKeepServerData: false,
   allowBasicSessionStore: false,
   lastSeenChangelogVersion: spec.lastSeenChangelogVersion ?? "",
   customIcons: [],
