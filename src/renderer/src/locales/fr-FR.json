@@ -1005,7 +1005,12 @@
       },
       "optimum": {
         "setting": "Optimum",
-        "settingDesc": "Joue avec Optimum, le patch de performances recommandé par le serveur. Désactivez-le s'il pose problème : le prochain Jouer installe Vintage Story d'origine à côté (un téléchargement de plus, la première fois seulement) et lance celui-ci. Réactivez-le pour revenir à la version Optimum."
+        "settingDesc": "Joue avec Optimum, le patch de performances recommandé par le serveur. Désactivez-le s'il pose problème : le prochain Jouer installe Vintage Story d'origine à côté (un téléchargement de plus, la première fois seulement) et lance celui-ci. Réactivez-le pour revenir à la version Optimum.",
+        "latest": "Dernière version",
+        "stable": "Stable",
+        "testing": "En test",
+        "versionDesc": "La version stable est validée pour le serveur. Une version en test peut poser problème : choisissez-la pour nous aider à l'essayer, et revenez à la version stable quand vous voulez. Le changement s'applique au prochain Jouer.",
+        "versionNotSaved": "Le choix de la version d'Optimum n'a pas pu être enregistré."
       },
       "motto": "« Il ne nous restait que nos noms. Quelqu'un les connaissait. »",
       "nav": {

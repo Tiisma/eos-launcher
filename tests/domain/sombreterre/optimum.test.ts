@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "vitest"
 
-import { preferredBuild, shouldApplyOptimum } from "@domain/sombreterre/optimum"
+import { chosenOptimumVersion, preferredBuild, shouldApplyOptimum } from "@domain/sombreterre/optimum"
 
 const optimum = (version: string): { name: "Optimum"; version: string } => ({ name: "Optimum", version })
 const manifest = (optimumVersion: string, supportedGameVersions = ["1.22.7"]): { optimumVersion: string; supportedGameVersions: string[] } => ({ optimumVersion, supportedGameVersions })
@@ -48,5 +48,18 @@ describe("preferredBuild", () => {
 
   it("finds nothing in an empty list", () => {
     assert.equal(preferredBuild([], true), undefined)
+  })
+})
+
+describe("chosenOptimumVersion", () => {
+  it("follows the stable release until the player picks one in testing", () => {
+    assert.equal(chosenOptimumVersion("0.4.6", ["0.4.8"], undefined), "0.4.6")
+    assert.equal(chosenOptimumVersion("0.4.6", ["0.4.8"], "0.4.8"), "0.4.8")
+  })
+
+  it("goes back to stable once the picked release is promoted or withdrawn", () => {
+    assert.equal(chosenOptimumVersion("0.4.8", [], "0.4.8"), "0.4.8")
+    assert.equal(chosenOptimumVersion("0.4.6", [], "0.4.8"), "0.4.6")
+    assert.equal(chosenOptimumVersion("0.4.9", ["0.5.0"], "0.4.8"), "0.4.9")
   })
 })

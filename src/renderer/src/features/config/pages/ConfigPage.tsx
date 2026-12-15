@@ -95,6 +95,7 @@ function ConfigPage(): JSX.Element {
 
                 <FormBody>
                   <SombreterreOptimumToggle />
+                  <OptimumVersionPicker />
                 </FormBody>
               </FromGroup>
             )}
@@ -247,6 +248,53 @@ function SombreterreOptimumToggle(): JSX.Element {
         onChange={(value) => configDispatch({ type: CONFIG_ACTIONS.SET_SOMBRETERRE_OPTIMUM, payload: value })}
       />
       <FormFieldDescription content={t("features.sombreterre.optimum.settingDesc")} />
+    </FormFieldGroupWithDescription>
+  )
+}
+
+/**
+ * Which Optimum release Play uses, shown only while the server offers one for testing: the stable one,
+ * or a test release picked knowingly. Applied at the next Play, up or down, like a change on the server.
+ */
+function OptimumVersionPicker(): JSX.Element | null {
+  const { t } = useTranslation()
+  const { sombreterreOptimum } = useSettingsConfig()
+  const { addNotification } = useNotificationsContext()
+  const [versions, setVersions] = useState<SombreterreOptimumVersions | null>(null)
+
+  useEffect(() => {
+    void window.api.sombreterre.optimumVersions().then(setVersions, () => undefined)
+  }, [])
+
+  if (!sombreterreOptimum || !versions || versions.testing.length === 0) return null
+
+  async function choose(version: string): Promise<void> {
+    if (!versions) return
+    try {
+      await window.api.sombreterre.chooseOptimumVersion(version === versions.stable ? null : version)
+      setVersions({ ...versions, chosen: version })
+    } catch {
+      addNotification(t("features.sombreterre.optimum.versionNotSaved"), "error")
+    }
+  }
+
+  return (
+    <FormFieldGroupWithDescription>
+      <SelectMenu
+        value={versions.chosen}
+        options={[
+          {
+            key: versions.stable,
+            label: versions.stable === "latest" ? t("features.sombreterre.optimum.latest") : versions.stable,
+            tag: { text: t("features.sombreterre.optimum.stable"), tone: "good" }
+          },
+          ...versions.testing.map((version) => ({ key: version, label: version, tag: { text: t("features.sombreterre.optimum.testing"), tone: "caution" as const } }))
+        ]}
+        onChange={(version) => void choose(version)}
+        size="w-full"
+        title={t("features.sombreterre.optimum.versionDesc")}
+      />
+      <FormFieldDescription content={t("features.sombreterre.optimum.versionDesc")} />
     </FormFieldGroupWithDescription>
   )
 }

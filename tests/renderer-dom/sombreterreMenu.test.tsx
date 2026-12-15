@@ -64,6 +64,27 @@ describe("the settings page", () => {
   })
 })
 
+describe("the Optimum version menu", () => {
+  it("tags the stable release and the one in testing, and records the player's pick", async () => {
+    const choose = vi.fn(async () => undefined)
+    renderInMenu(<ConfigPage />, { optimumVersions: vi.fn(async () => ({ stable: "0.4.6", testing: ["0.4.8"], chosen: "0.4.6" })), chooseOptimumVersion: choose })
+
+    await userEvent.click(await screen.findByRole("button", { name: /0\.4\.6.*Stable/ }))
+    await userEvent.click(await screen.findByRole("option", { name: /0\.4\.8.*In testing/ }))
+    await waitFor(() => expect(choose).toHaveBeenCalledWith("0.4.8"))
+
+    await userEvent.click(await screen.findByRole("button", { name: /0\.4\.8.*In testing/ }))
+    await userEvent.click(await screen.findByRole("option", { name: /0\.4\.6.*Stable/ }))
+    await waitFor(() => expect(choose).toHaveBeenLastCalledWith(null))
+  })
+
+  it("stays hidden while the server offers nothing to test", async () => {
+    renderInMenu(<ConfigPage />, { optimumVersions: vi.fn(async () => ({ stable: "0.4.6", testing: [], chosen: "0.4.6" })) })
+    await screen.findByRole("button", { name: /clear cache/i })
+    expect(screen.queryByText("0.4.6")).toBeNull()
+  })
+})
+
 describe("the optional mods page", () => {
   it("asks an unlinked player to link Discord first", async () => {
     const api = renderInMenu(<OptionalModsPage />, { accountState: vi.fn(async () => ({ linked: false as const })) })

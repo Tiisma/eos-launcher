@@ -105,6 +105,8 @@ declare global {
       prepareLaunch: (installationPath: string) => Promise<SombreterreTicketResult>
       optionalMods: () => Promise<SombreterreOptionalMod[] | null>
       chooseOptionalMod: (modid: string, chosen: boolean) => Promise<void>
+      optimumVersions: () => Promise<SombreterreOptimumVersions | null>
+      chooseOptimumVersion: (version: string | null) => Promise<void>
       clearGameCache: () => Promise<SombreterreClearCacheResult>
       /** The player's answer to the anonymous metrics question; nothing is sent until it is "yes". */
       metricsConsent: () => Promise<SombreterreMetricsConsent>

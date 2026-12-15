@@ -970,7 +970,12 @@
       },
       "optimum": {
         "setting": "Optimum",
-        "settingDesc": "Plays with Optimum, the performance patch the server recommends. Turn it off if it causes problems: the next Play installs plain Vintage Story next to it (one more download, the first time only) and plays that. Turn it on again to go back to the Optimum version."
+        "settingDesc": "Plays with Optimum, the performance patch the server recommends. Turn it off if it causes problems: the next Play installs plain Vintage Story next to it (one more download, the first time only) and plays that. Turn it on again to go back to the Optimum version.",
+        "latest": "Latest version",
+        "stable": "Stable",
+        "testing": "In testing",
+        "versionDesc": "The stable version is approved for the server. A version in testing may cause problems: pick it to help us try it, and go back to the stable one whenever you want. The change applies at the next Play.",
+        "versionNotSaved": "The Optimum version you picked could not be saved."
       },
       "motto": "“All we had left were our names. Someone knew them.”",
       "nav": {

@@ -11,7 +11,14 @@ export interface SelectMenuOption<T extends string | number> {
   label: string
   /** Muted note beside the label: who translated a locale, which scale is the default. */
   hint?: string
+  /** Coloured status beside the label: `good` for a vetted choice, `caution` for one to pick knowingly. */
+  tag?: { text: string; tone: "good" | "caution" }
 }
+
+const TAG_TONES = {
+  good: "border-[#6fdc8c]/45 bg-[#2ea043]/20 text-[#6fdc8c]",
+  caution: "border-vsl/45 bg-vsl/15 text-vsl"
+} as const
 
 /**
  * One single-select Listbox over a fixed set of options, shared by the filter bar's single-value
@@ -85,10 +92,11 @@ function SelectMenu<T extends string | number>({
 }
 
 /** The trigger shows the same label as the option it stands for, so both read off this. */
-function OptionLabel({ option, title }: Readonly<{ option?: { label: string; hint?: string }; title?: string }>): JSX.Element {
+function OptionLabel({ option, title }: Readonly<{ option?: Pick<SelectMenuOption<string>, "label" | "hint" | "tag">; title?: string }>): JSX.Element {
   return (
     <p className="flex gap-2 items-center overflow-hidden whitespace-nowrap" title={title}>
       <span className="text-sm">{option?.label}</span>
+      {option?.tag !== undefined && <span className={clsx("px-2 py-0.5 rounded-full border text-xs font-semibold", TAG_TONES[option.tag.tone])}>{option.tag.text}</span>}
       {option?.hint !== undefined && <span className="text-ellipsis overflow-hidden text-zinc-400 text-xs">{option.hint}</span>}
     </p>
   )

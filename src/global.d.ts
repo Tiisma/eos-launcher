@@ -1053,6 +1053,9 @@ declare global {
    */
   type SombreterreOptionalMod = { modid: string; version: string; name: string; description: string; category?: string; optimumCompatible: boolean; chosen: boolean }
 
+  /** The Optimum releases the server offers: the stable one ("latest" or a version), those in testing, and the one this player runs. */
+  type SombreterreOptimumVersions = { stable: string; testing: string[]; chosen: string }
+
   type SombreterreClearCacheResult = { ok: true } | { ok: false; reason: "playing" | "busy" | "failed" }
 
   type SombreterreLinkResult =

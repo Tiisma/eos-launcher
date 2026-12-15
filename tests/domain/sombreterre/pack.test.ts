@@ -107,6 +107,16 @@ describe("optional mods", () => {
     assert.equal(read(withOptimum(42)), undefined)
   })
 
+  it("reads the Optimum releases in testing: exact versions, once each, less the stable one", () => {
+    const read = (optimumTest: unknown): string[] | "refused" => {
+      const parsed = parsePackManifest(JSON.stringify({ format: 1, name: "p", gameVersion: "1.22.7", mods: [], optimum: "0.4.6", optimumTest }))
+      return parsed.ok ? parsed.manifest.optimumTest : "refused"
+    }
+    assert.deepEqual(read(["0.4.8", "0.4.6", "0.4.8", "latest", "../evil", 42, "0.5.0"]), ["0.4.8", "0.5.0"])
+    assert.deepEqual(read("0.4.8"), [])
+    assert.deepEqual(read(undefined), [])
+  })
+
   it("reads each entry's category, trimmed, and leaves it out when blank or not text", () => {
     const parsed = parsePackManifest(
       manifest([

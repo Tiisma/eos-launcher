@@ -14,6 +14,15 @@ export function shouldApplyOptimum(variant: { name: string; version: string } | 
 }
 
 /**
+ * The release a player runs: the test release they picked while the server still offers it, otherwise
+ * the stable one. A release promoted or withdrawn leaves the list, which brings its testers back to
+ * stable without their having to change anything.
+ */
+export function chosenOptimumVersion(stable: string | undefined, testing: readonly string[], choice: string | undefined): string | undefined {
+  return choice !== undefined && testing.includes(choice) ? choice : stable
+}
+
+/**
  * Which of the usable builds of the Sombreterre game version Play should take.
  *
  * Optimum wanted: the Optimum build, or else a plain one, which Play then patches. Optimum off: a plain build

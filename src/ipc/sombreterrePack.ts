@@ -17,6 +17,7 @@ import {
   resolveModDbRelease
 } from "@domain/sombreterre/pack"
 import type { PackEntry, PackManifest, ResolvedPackFile } from "@domain/sombreterre/pack"
+import { chosenOptimumVersion } from "@domain/sombreterre/optimum"
 import { SOMBRETERRE_PROFILE } from "@domain/sombreterre/profile"
 import { getConfig } from "@src/config/configManager"
 import { writeJsonAtomic } from "@src/ipc/atomicJsonFile"
@@ -24,7 +25,7 @@ import { BoundedResponseError, requestBoundedBuffer, requestBoundedText } from "
 import { allowedSombreterreUrl, gateRequestHeaders, isGateOrigin } from "@src/ipc/sombreterreGate"
 import { syncBackgrounds, syncLogo, syncMenuFiles } from "@src/ipc/sombreterreBackgrounds"
 import { installStartupHook } from "@src/ipc/sombreterreStartupHook"
-import { MODS_API_TIMEOUT_MS } from "@src/ipc/validation"
+import { isRecord, MODS_API_TIMEOUT_MS } from "@src/ipc/validation"
 import { getErrorMessage, logMessage } from "@src/utils/logManager"
 
 const LOG_PREFIX = "[back] [ipc] [ipc/sombreterrePack.ts]"
@@ -42,6 +43,9 @@ const FOREIGN_MODS_FOLDER_NAME = "Mods-disabled"
 
 /** Which optional Mods this player chose. In the launcher's own data, since it outlives any one Installation. */
 const OPTIONAL_CHOICES_FILE_NAME = "sombreterre-optional.json"
+
+/** The Optimum test release this player picked. Absent: they follow the stable one. */
+const OPTIMUM_CHOICE_FILE_NAME = "sombreterre-optimum.json"
 
 export type PackSyncProgress = { done: number; total: number }
 
@@ -129,25 +133,54 @@ async function fetchManifest(): Promise<PackManifest | undefined> {
   return parsed.ok ? parsed.manifest : undefined
 }
 
-/** How long the server's Optimum choice is reused before the pack manifest is read again. */
-const OPTIMUM_TARGET_TTL_MS = 5 * 60_000
-let optimumTarget: { value: string | undefined; at: number } | undefined
+/** How long the server's Optimum versions are reused before the pack manifest is read again. */
+const OPTIMUM_OFFER_TTL_MS = 5 * 60_000
+let optimumOffer: { stable: string | undefined; testing: string[]; at: number } | undefined
 
-/**
- * The Optimum release the server wants players on ("latest" or a version), or undefined when it names
- * none or cannot be asked. Kept for a few minutes, since every Optimum lookup asks for it.
- */
-export async function serverOptimumVersion(): Promise<string | undefined> {
-  if (optimumTarget && Date.now() - optimumTarget.at < OPTIMUM_TARGET_TTL_MS) return optimumTarget.value
+/** Asks the server which Optimum versions it offers. On failure the last answer stands, if there was one. */
+async function refreshOptimumOffer(): Promise<typeof optimumOffer> {
   try {
     const manifest = await fetchManifest()
-    if (!manifest) return optimumTarget?.value
-    optimumTarget = { value: manifest.optimum, at: Date.now() }
-    return manifest.optimum
+    if (manifest) optimumOffer = { stable: manifest.optimum, testing: manifest.optimumTest, at: Date.now() }
   } catch (error) {
-    logMessage("debug", `${LOG_PREFIX} [serverOptimumVersion] Pack manifest unreachable: ${getErrorMessage(error)}`)
-    return optimumTarget?.value
+    logMessage("debug", `${LOG_PREFIX} [refreshOptimumOffer] Pack manifest unreachable: ${getErrorMessage(error)}`)
   }
+  return optimumOffer
+}
+
+function optimumChoicePath(): string {
+  return join(app.getPath("userData"), OPTIMUM_CHOICE_FILE_NAME)
+}
+
+async function readOptimumChoice(): Promise<string | undefined> {
+  const raw: unknown = await fse.readJson(optimumChoicePath()).catch(() => undefined)
+  return isRecord(raw) && typeof raw["version"] === "string" ? raw["version"] : undefined
+}
+
+/**
+ * The Optimum release this player runs ("latest" or a version): the test release they picked, else the
+ * server's stable one. Undefined when the server names none or cannot be asked. The server's answer is
+ * kept for a few minutes, since every Optimum lookup asks for it; the player's is read each time.
+ */
+export async function serverOptimumVersion(): Promise<string | undefined> {
+  const fresh = optimumOffer && Date.now() - optimumOffer.at < OPTIMUM_OFFER_TTL_MS
+  const offer = fresh ? optimumOffer : await refreshOptimumOffer()
+  return chosenOptimumVersion(offer?.stable, offer?.testing ?? [], await readOptimumChoice())
+}
+
+/** The Optimum versions the server offers now, and the one this player runs. Null when it was never reached. */
+export async function listOptimumVersions(): Promise<SombreterreOptimumVersions | null> {
+  const offer = await refreshOptimumOffer()
+  if (!offer) return null
+  const stable = offer.stable ?? (SOMBRETERRE_PROFILE.optimumVersion || "latest")
+  const testing = offer.testing.filter((version) => version !== stable)
+  return { stable, testing, chosen: chosenOptimumVersion(stable, testing, await readOptimumChoice()) ?? stable }
+}
+
+/** Records the test release a player picked, or null to follow the stable one. Applied at their next Play. */
+export async function chooseOptimumVersion(version: string | null): Promise<void> {
+  if (version === null) await fse.remove(optimumChoicePath())
+  else await writeJsonAtomic(optimumChoicePath(), { version }, { spaces: 2 })
 }
 
 /** The optional Mods the server offers, with this player's choices. Null when the server could not be asked. */

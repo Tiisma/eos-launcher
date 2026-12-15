@@ -5,7 +5,7 @@ import { assertTrustedIpcSender } from "@src/ipc/ipcSecurity"
 import { assertConfiguredInstallationPath } from "@src/ipc/pathPolicy"
 import { isRecord } from "@src/ipc/validation"
 import { clearGameCache } from "@src/ipc/sombreterreCache"
-import { chooseOptionalMod, listOptionalMods, syncSombreterrePack } from "@src/ipc/sombreterrePack"
+import { chooseOptimumVersion, chooseOptionalMod, listOptimumVersions, listOptionalMods, syncSombreterrePack } from "@src/ipc/sombreterrePack"
 import { getGateAccount, getGateStatus, linkDiscord, prepareLaunchTicket, unlinkDiscord } from "@src/ipc/sombreterreGate"
 import { getMetricsConsent, reportLaunch, reportPendingCrash, setMetricsConsent, writeGameConsent } from "@src/ipc/sombreterreMetrics"
 import { getErrorMessage, logMessage } from "@src/utils/logManager"
@@ -77,6 +77,17 @@ ipcMain.handle(IPC_CHANNELS.SOMBRETERRE.CHOOSE_OPTIONAL_MOD, async (event, modid
   assertTrustedIpcSender(event)
   if (typeof modid !== "string" || !/^[a-z0-9_-]{1,64}$/i.test(modid) || typeof chosen !== "boolean") throw new TypeError("Invalid optional mod choice")
   await chooseOptionalMod(modid, chosen)
+})
+
+ipcMain.handle(IPC_CHANNELS.SOMBRETERRE.OPTIMUM_VERSIONS, async (event): Promise<SombreterreOptimumVersions | null> => {
+  assertTrustedIpcSender(event)
+  return listOptimumVersions()
+})
+
+ipcMain.handle(IPC_CHANNELS.SOMBRETERRE.CHOOSE_OPTIMUM_VERSION, async (event, version: unknown): Promise<void> => {
+  assertTrustedIpcSender(event)
+  if (version !== null && (typeof version !== "string" || !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(version))) throw new TypeError("Invalid Optimum version choice")
+  await chooseOptimumVersion(version)
 })
 
 ipcMain.handle(IPC_CHANNELS.SOMBRETERRE.CLEAR_GAME_CACHE, async (event): Promise<SombreterreClearCacheResult> => {

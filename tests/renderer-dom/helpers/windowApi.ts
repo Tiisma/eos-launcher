@@ -148,6 +148,8 @@ export function createMockWindowApi(overrides: WindowApiOverrides = {}): MockedB
       prepareLaunch: vi.fn(notMocked("sombreterre.prepareLaunch")),
       optionalMods: vi.fn(async () => []),
       chooseOptionalMod: vi.fn(notMocked("sombreterre.chooseOptionalMod")),
+      optimumVersions: vi.fn(async () => null),
+      chooseOptimumVersion: vi.fn(notMocked("sombreterre.chooseOptimumVersion")),
       clearGameCache: vi.fn(notMocked("sombreterre.clearGameCache")),
       // Answered "no" unless a test says otherwise, so the metrics question never covers a page under test.
       metricsConsent: vi.fn(async () => "no" as const),

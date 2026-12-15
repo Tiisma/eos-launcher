@@ -85,6 +85,8 @@ export interface PackManifest {
   optional: OptionalPackEntry[]
   /** The Optimum release the server wants players on: a version, or "latest". Absent: the launcher's own. */
   optimum?: string
+  /** Optimum releases the server offers for testing beside {@link optimum}; empty when there are none. */
+  optimumTest: string[]
   /** Main menu backgrounds the server offers; empty when it offers none. */
   backgrounds: PackBackground[]
   /** The server's main menu texts (tips, panel); empty when it has none. */
@@ -94,6 +96,15 @@ export interface PackManifest {
 }
 
 const OPTIMUM_TARGET_PATTERN = /^(latest|\d+\.\d+\.\d+)$/
+const OPTIMUM_VERSION_PATTERN = /^\d+\.\d+\.\d+$/
+const MAX_OPTIMUM_TEST_VERSIONS = 10
+
+/** Exact versions only, each once, less the stable one. Anything unreadable is simply not offered. */
+function readOptimumTestVersions(value: unknown, stable: string | undefined): string[] {
+  if (!Array.isArray(value)) return []
+  const versions = value.filter((version): version is string => typeof version === "string" && OPTIMUM_VERSION_PATTERN.test(version) && version !== stable)
+  return [...new Set(versions)].slice(0, MAX_OPTIMUM_TEST_VERSIONS)
+}
 
 export type ParsePackManifestFailure = "not-json" | "unsupported-format" | "bad-header" | "bad-entry" | "too-many-entries" | "duplicate-modid"
 
@@ -201,6 +212,7 @@ export function parsePackManifest(text: string): ParsePackManifestResult {
       optional: readOptionalEntries(raw["optional"], seen),
       backgrounds: readBackgrounds(raw["backgrounds"]),
       menu: readMenuFiles(raw["menu"]),
+      optimumTest: readOptimumTestVersions(raw["optimumTest"], optimum),
       ...(readLogo(raw["logo"]) ? { logo: readLogo(raw["logo"]) } : {}),
       ...(optimum ? { optimum } : {})
     }
