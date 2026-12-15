@@ -102,6 +102,11 @@ export interface BuildGameLaunchPlanInput {
    * `vintagestoryjoin://` form a browser link uses: for that one the game asks before joining.
    */
   connectTarget?: string
+  /**
+   * A world to open, by its save file name without extension, passed as `--openWorld`: the game opens it,
+   * or creates it in creative building if it does not exist yet. Ignored with {@link connectTarget}.
+   */
+  openWorld?: string
 }
 
 /**
@@ -134,7 +139,8 @@ export async function buildGameLaunchPlan(ports: BuildGameLaunchPlanPorts, input
   if (!candidate) return { ok: false, reason: "no-executable" }
 
   const executablePath = await ports.paths.join([input.versionFolder, candidate.fileName])
-  const gameArgs = [`--dataPath=${input.installationPath}`, ...(input.connectTarget ? ["-c", input.connectTarget] : []), input.startParams]
+  const target = input.connectTarget ? ["-c", input.connectTarget] : input.openWorld ? ["--openWorld", input.openWorld] : []
+  const gameArgs = [`--dataPath=${input.installationPath}`, ...target, input.startParams]
   const runsUnderMono = candidate.launchMode === "mono"
   const gameCommand = runsUnderMono ? "mono" : executablePath
   const gameCommandArgs = runsUnderMono ? [executablePath, ...gameArgs] : gameArgs

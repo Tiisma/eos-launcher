@@ -60,6 +60,12 @@ export interface SombreterreProfile {
    * bundled src/renderer/src/assets/sombreterre/background.png, whatever an older config stored.
    */
   backgroundPicker: boolean
+  /**
+   * The creative world's save file name, without extension, in the Installation's Saves folder: the one
+   * the server's main menu used to open (SombreterreGate.Client MainMenuPatches), so a world built there
+   * is found again. The home screen's Creative world button opens it with the game's `--openWorld`.
+   */
+  creativeWorld: string
 }
 
 export const SOMBRETERRE_PROFILE: SombreterreProfile = {
@@ -74,5 +80,6 @@ export const SOMBRETERRE_PROFILE: SombreterreProfile = {
   packManifestUrl: "https://eos-gate.duckdns.org:8443/api/pack.json",
   autoUpdate: true,
   importLegacyUserData: false,
-  backgroundPicker: false
+  backgroundPicker: false,
+  creativeWorld: "eos-creative"
 }

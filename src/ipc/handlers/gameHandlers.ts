@@ -11,7 +11,8 @@ import { IPC_CHANNELS } from "@src/ipc/ipcChannels"
 import { assertTrustedIpcSender } from "@src/ipc/ipcSecurity"
 import { TICKET_FILE_NAME, keepLaunchTicketFresh } from "@src/ipc/sombreterreGate"
 import { reportGameCrash } from "@src/ipc/sombreterreMetrics"
-import { startupHookEnvironment } from "@src/ipc/sombreterreStartupHook"
+import { applyPreloadSettings, startupHookEnvironment } from "@src/ipc/sombreterreStartupHook"
+import { SOMBRETERRE_PROFILE } from "@domain/sombreterre/profile"
 import { assertConfiguredInstallationPath, assertManagedPath } from "@src/ipc/pathPolicy"
 import { assertString, comparablePath, parseSafeEnvironment, toWireBuildVariant, validateGameInstallation, validateGameVersion } from "@src/ipc/validation"
 import { createProcessSampler } from "@src/ipc/adapters/processSampler"
@@ -324,8 +325,12 @@ function realGameProcess(): GameProcess {
  * rather than by a check: there is no path from what the renderer sends to
  * the game's argv. An id naming nothing is a refusal a player can reach (the
  * bookmark was removed in another window), so it resolves rather than throws.
+ *
+ * `options.creativeWorld` opens the server's creative world instead (Installation
+ * of the server only, never with a server). The same rule holds: the renderer
+ * only says yes, and the world's name comes from the profile.
  */
-ipcMain.handle(IPC_CHANNELS.GAME_MANAGER.EXECUTE_GAME, async (event, version: unknown, installation: unknown, serverId: unknown): Promise<GameExecutionResult> => {
+ipcMain.handle(IPC_CHANNELS.GAME_MANAGER.EXECUTE_GAME, async (event, version: unknown, installation: unknown, serverId: unknown, options?: unknown): Promise<GameExecutionResult> => {
   assertTrustedIpcSender(event)
   const safeVersion = validateGameVersion(version)
   const safeInstallation = validateGameInstallation(installation)
@@ -339,6 +344,22 @@ ipcMain.handle(IPC_CHANNELS.GAME_MANAGER.EXECUTE_GAME, async (event, version: un
   const account = config.accounts.find((candidate) => candidate.playerUid === config.activeAccountId) ?? null
   const accountSecrets = account ? await getAccountSecrets(account.playerUid) : null
   logMessage("info", `${LOG_PREFIX} [EXECUTE_GAME] Trying to run Vintage Story ${safeVersion.version}.`)
+
+  const sombreterreInstallation = installationId === SOMBRETERRE_PROFILE.installationId
+  let openWorld: string | undefined
+  if (options !== undefined) {
+    if (options === null || typeof options !== "object" || Array.isArray(options)) throw new TypeError("Invalid launch options")
+    const creativeWorld = (options as Record<string, unknown>)["creativeWorld"]
+    if (creativeWorld !== undefined && typeof creativeWorld !== "boolean") throw new TypeError("Invalid launch options")
+    if (creativeWorld === true) {
+      if (serverId !== undefined || !sombreterreInstallation) {
+        logMessage("warn", `${LOG_PREFIX} [EXECUTE_GAME] Refused the creative world outside the server's Installation or with a server.`)
+        return invalidRequestResult()
+      }
+      openWorld = SOMBRETERRE_PROFILE.creativeWorld
+      logMessage("info", `${LOG_PREFIX} [EXECUTE_GAME] Opening the creative world.`)
+    }
+  }
 
   let connectTarget: string | undefined
   if (serverId !== undefined) {
@@ -394,7 +415,8 @@ ipcMain.handle(IPC_CHANNELS.GAME_MANAGER.EXECUTE_GAME, async (event, version: un
       startParams: safeInstallation.startParams,
       mesaGlThread: safeInstallation.mesaGlThread,
       launchWrapper,
-      connectTarget
+      connectTarget,
+      openWorld
     }
   )
 
@@ -529,6 +551,15 @@ ipcMain.handle(IPC_CHANNELS.GAME_MANAGER.EXECUTE_GAME, async (event, version: un
   const platform = os.platform()
   const samplerOptions = platform === "win32" ? { processProbe: tasklistProbe() } : {}
   const recorder = config.measurePlaySessions && installationId ? createPlaySessionRecorder(createProcessSampler(platform, samplerOptions)) : undefined
+
+  // The server's Installation only: the creative world never gets the server ready (the hook also skips
+  // a launch that opens a world, so a stale file cannot either).
+  if (sombreterreInstallation) {
+    await applyPreloadSettings(safeInstallation.path, {
+      preloadServer: openWorld === undefined && config.sombreterrePreloadServer,
+      keepServerData: config.sombreterreKeepServerData
+    })
+  }
 
   // A launch through the Play button has just written a ticket; the server's menu may need a later one.
   const sombreterreLaunch = await fse.pathExists(join(safeInstallation.path, "ModConfig", TICKET_FILE_NAME))

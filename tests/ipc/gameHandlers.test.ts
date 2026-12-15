@@ -123,7 +123,7 @@ vi.mock("@src/ipc/atomicJsonFile", async (importOriginal) => {
   return { writeJsonAtomic: vi.fn(actual.writeJsonAtomic) }
 })
 
-type ExecuteGameHandler = (event: IpcMainInvokeEvent, version: unknown, installation: unknown, serverId?: unknown) => Promise<GameExecutionResult>
+type ExecuteGameHandler = (event: IpcMainInvokeEvent, version: unknown, installation: unknown, serverId?: unknown, options?: unknown) => Promise<GameExecutionResult>
 type LookForAGameVersionHandler = (event: IpcMainInvokeEvent, path: unknown) => Promise<{ exists: boolean; installedGameVersion?: string; variant?: GameBuildVariantType }>
 
 async function waitFor(condition: () => boolean): Promise<void> {
@@ -727,6 +727,27 @@ describe("EXECUTE_GAME", () => {
           continue
         }
         await assert.rejects(() => executeGameHandler()(event, version, installation, bad), /Invalid server bookmark id/, String(bad))
+      }
+    })
+
+    it("refuses the creative world outside the server's Installation, and never spawns anything", async () => {
+      const { installationFolder, gameVersionFolder, gameArgvFile } = seedJoinFixture()
+      const event = await createTrustedEvent()
+      const [version, installation] = joinRequest(installationFolder, gameVersionFolder)
+
+      const result = await executeGameHandler()(event, version, installation, undefined, { creativeWorld: true })
+
+      assert.deepEqual(result, { ok: false, reason: "invalid-request" })
+      assert.equal(existsSync(gameArgvFile), false, "only the server's Installation has the creative world")
+    })
+
+    it("throws on launch options no player can send", async () => {
+      const { installationFolder, gameVersionFolder } = seedJoinFixture()
+      const event = await createTrustedEvent()
+      const [version, installation] = joinRequest(installationFolder, gameVersionFolder)
+
+      for (const bad of [null, 42, "creative", [], { creativeWorld: "yes" }]) {
+        await assert.rejects(() => executeGameHandler()(event, version, installation, undefined, bad), /Invalid launch options/, String(bad))
       }
     })
   })

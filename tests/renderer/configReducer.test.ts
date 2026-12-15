@@ -46,6 +46,8 @@ function baseConfig(overrides: Partial<ConfigType> = {}): ConfigType {
     receiveBetaUpdates: DEFAULT_RECEIVE_BETA_UPDATES,
     measurePlaySessions: DEFAULT_MEASURE_PLAY_SESSIONS,
     sombreterreOptimum: true,
+    sombreterrePreloadServer: false,
+    sombreterreKeepServerData: false,
     allowBasicSessionStore: DEFAULT_ALLOW_BASIC_SESSION_STORE,
     lastSeenChangelogVersion: "",
     customIcons: [],

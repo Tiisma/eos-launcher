@@ -2,6 +2,7 @@ import { delimiter, join } from "node:path"
 import fse from "fs-extra"
 import yauzl from "yauzl"
 
+import { writeJsonAtomic } from "@src/ipc/atomicJsonFile"
 import { getErrorMessage, logMessage } from "@src/utils/logManager"
 
 const LOG_PREFIX = "[back] [ipc] [ipc/sombreterreStartupHook.ts]"
@@ -12,8 +13,9 @@ const LOG_PREFIX = "[back] [ipc] [ipc/sombreterreStartupHook.ts]"
  * game's own Main:
  * - SombreterreGate.Startup (gate repository): the game shows the server's main menu from its first
  *   screen, and the player joins with its Play button, after changing settings if they want to.
- * - EoS_Performance.Startup (EoS_Performance): while the player is in that menu, it reads the pack's
- *   files and compiles ahead the code the last world load needed, so the next one is shorter.
+ * - EoS_Performance.Startup (EoS_Performance): on the game's loading screen, it reads the pack's files
+ *   and compiles ahead the code the last world load needed, so the next one is shorter. When the player
+ *   turned it on, it also gets the server ready there, before the menu (see {@link applyPreloadSettings}).
  *
  * Each hook is copied out of its zip after each pack sync, so it always matches the mod the pack
  * installed, and leaves with it.
@@ -124,4 +126,40 @@ export async function startupHookEnvironment(installationPath: string): Promise<
     if (stat?.isFile()) hooks.push(path)
   }
   return hooks.length > 0 ? { DOTNET_STARTUP_HOOKS: hooks.join(delimiter) } : {}
+}
+
+/** The performance mod's config file in the Installation's ModConfig, which its startup hook reads at launch. */
+export const PERFORMANCE_CONFIG_FILE = "eosperformance.json"
+
+export interface PreloadSettings {
+  /** PreconnectAtLaunch: connect to the server during the loading screen, before the main menu. */
+  preloadServer: boolean
+  /** ReplayServerData: keep the server's data and load it there too. Only applies with {@link preloadServer}. */
+  keepServerData: boolean
+}
+
+/**
+ * Hands the player's preloading settings to the performance hook, which reads them from the mod's own
+ * config file at launch: PreconnectAtLaunch and ReplayServerData are set, every other key the mod wrote is
+ * kept. A file that is missing or not a JSON object is replaced by one with these two keys only, which the
+ * mod completes with its defaults when it next loads. Never fails the launch: the hook then keeps the
+ * values from last time, both off for a file that has never had them.
+ */
+export async function applyPreloadSettings(installationPath: string, settings: PreloadSettings): Promise<void> {
+  const path = join(installationPath, "ModConfig", PERFORMANCE_CONFIG_FILE)
+  try {
+    let current: Record<string, unknown> = {}
+    try {
+      const parsed: unknown = JSON.parse((await fse.readFile(path, "utf-8")).replace(/^\uFEFF/, ""))
+      if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) current = parsed as Record<string, unknown>
+    } catch {
+      // Missing or unreadable: start from an empty object.
+    }
+    const next = { ...current, PreconnectAtLaunch: settings.preloadServer, ReplayServerData: settings.preloadServer && settings.keepServerData }
+    if (current["PreconnectAtLaunch"] === next.PreconnectAtLaunch && current["ReplayServerData"] === next.ReplayServerData) return
+    await fse.ensureDir(join(installationPath, "ModConfig"))
+    await writeJsonAtomic(path, next, { spaces: 2 })
+  } catch (error) {
+    logMessage("warn", `${LOG_PREFIX} [applyPreloadSettings] Could not write the preloading settings: ${getErrorMessage(error)}`)
+  }
 }

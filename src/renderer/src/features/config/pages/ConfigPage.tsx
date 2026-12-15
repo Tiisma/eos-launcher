@@ -102,6 +102,16 @@ function ConfigPage(): JSX.Element {
 
             <FromGroup>
               <FormHead>
+                <FormLabel content={t("features.sombreterre.preload.setting")} className="max-h-6" />
+              </FormHead>
+
+              <FormBody>
+                <SombreterrePreloadToggles />
+              </FormBody>
+            </FromGroup>
+
+            <FromGroup>
+              <FormHead>
                 <FormLabel content={t("features.config.measurePlaySessions")} className="max-h-6" />
               </FormHead>
 
@@ -249,6 +259,43 @@ function SombreterreOptimumToggle(): JSX.Element {
       />
       <FormFieldDescription content={t("features.sombreterre.optimum.settingDesc")} />
     </FormFieldGroupWithDescription>
+  )
+}
+
+/**
+ * Whether the game gets the server ready during its loading screen, before the main menu, and whether
+ * it keeps the server's data between launches to load it there too. Both off by default: they make the
+ * game's start longer so that the menu's Play is short, which helps a modest computer most. The second
+ * only shows while the first is on, since it needs it. Applied at the next Play.
+ */
+function SombreterrePreloadToggles(): JSX.Element {
+  const { t } = useTranslation()
+
+  const { sombreterrePreloadServer, sombreterreKeepServerData } = useSettingsConfig()
+  const configDispatch = useConfigDispatch()
+
+  return (
+    <>
+      <FormFieldGroupWithDescription alignment="x">
+        <FormToggle
+          title={t("features.sombreterre.preload.serverDesc")}
+          value={sombreterrePreloadServer}
+          onChange={(value) => configDispatch({ type: CONFIG_ACTIONS.SET_SOMBRETERRE_PRELOAD_SERVER, payload: value })}
+        />
+        <FormFieldDescription content={t("features.sombreterre.preload.serverDesc")} />
+      </FormFieldGroupWithDescription>
+
+      {sombreterrePreloadServer && (
+        <FormFieldGroupWithDescription alignment="x">
+          <FormToggle
+            title={t("features.sombreterre.preload.keepDataDesc")}
+            value={sombreterreKeepServerData}
+            onChange={(value) => configDispatch({ type: CONFIG_ACTIONS.SET_SOMBRETERRE_KEEP_SERVER_DATA, payload: value })}
+          />
+          <FormFieldDescription content={t("features.sombreterre.preload.keepDataDesc")} />
+        </FormFieldGroupWithDescription>
+      )}
+    </>
   )
 }
 

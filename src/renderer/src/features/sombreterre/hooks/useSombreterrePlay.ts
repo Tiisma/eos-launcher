@@ -28,8 +28,12 @@ export interface SombreterrePlay {
   syncProgress: { done: number; total: number } | undefined
   /** False while the game catalog is still loading, which the first install needs. */
   ready: boolean
-  play: () => Promise<void>
+  /** Prepares everything, then starts the game: onto the server's main menu, or into the creative world. */
+  play: (target?: SombreterrePlayTarget) => Promise<void>
 }
+
+/** Where Play leads: the server (through its main menu), or the player's creative world, built alone with the server's mods. */
+export type SombreterrePlayTarget = "server" | "creative"
 
 const SERVER_BOOKMARK: ServerBookmarkType = { ...SOMBRETERRE_PROFILE.server, lastLaunched: -1 }
 
@@ -191,7 +195,7 @@ export function useSombreterrePlay(): SombreterrePlay {
     return installation
   }
 
-  async function play(): Promise<void> {
+  async function play(target: SombreterrePlayTarget = "server"): Promise<void> {
     if (phase !== "idle") return
 
     installSeconds.current = undefined
@@ -232,18 +236,22 @@ export function useSombreterrePlay(): SombreterrePlay {
       }
 
       // Fetched last, right before the game starts: an unused ticket expires, and a new one replaces it.
+      // The creative world needs none, but the server's menu does once the player leaves it: without one,
+      // the world still opens.
       const ticket = await window.api.sombreterre.prepareLaunch(installation.path)
-      if (!ticket.ok) {
+      if (!ticket.ok && target === "server") {
         report(`ticket:${ticket.reason}`)
         return fail(`features.sombreterre.ticketFailed.${ticket.reason}`)
       }
+      if (!ticket.ok) window.api.utils.logMessage("warn", `${LOG_TAG} No launch ticket (${ticket.reason}); opening the creative world anyway.`)
       report()
 
       setPhase("playing")
       await nextFrame()
       const current = latest.current.installations.find((candidate) => candidate.id === installation.id) ?? installation
+      if (target === "creative") await latest.current.launchGame(current, undefined, { creativeWorld: true })
       // Without a server, the game opens on the server's main menu and the player joins from its Play button.
-      await latest.current.launchGame(current, SOMBRETERRE_PROFILE.connectOnLaunch ? SERVER_BOOKMARK.id : undefined)
+      else await latest.current.launchGame(current, SOMBRETERRE_PROFILE.connectOnLaunch ? SERVER_BOOKMARK.id : undefined)
     } catch (err) {
       window.api.utils.logMessage("error", `${LOG_TAG} Error preparing the game.`)
       window.api.utils.logMessage("debug", `${LOG_TAG} Error preparing the game: ${err}`)

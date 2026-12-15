@@ -43,6 +43,8 @@ export interface ConfigSettingsType {
   measurePlaySessions: boolean
   /** Whether Play uses the Optimum-patched build. See src/domain/sombreterre/optimum.ts. */
   sombreterreOptimum: boolean
+  sombreterrePreloadServer: boolean
+  sombreterreKeepServerData: boolean
   /** Whether a session may be kept without a system keyring. See src/domain/account/sessionStorage.ts. */
   allowBasicSessionStore: boolean
   /** The version the "what's new" dialog last showed notes up to, or empty. See src/domain/appUpdate/whatsNew.ts. */
@@ -245,6 +247,8 @@ const ConfigProvider = ({ children }: { children: React.ReactNode }): JSX.Elemen
       receiveBetaUpdates: config.receiveBetaUpdates,
       measurePlaySessions: config.measurePlaySessions,
       sombreterreOptimum: config.sombreterreOptimum,
+      sombreterrePreloadServer: config.sombreterrePreloadServer,
+      sombreterreKeepServerData: config.sombreterreKeepServerData,
       allowBasicSessionStore: config.allowBasicSessionStore,
       lastSeenChangelogVersion: config.lastSeenChangelogVersion
     }),
@@ -265,6 +269,8 @@ const ConfigProvider = ({ children }: { children: React.ReactNode }): JSX.Elemen
       config.receiveBetaUpdates,
       config.measurePlaySessions,
       config.sombreterreOptimum,
+      config.sombreterrePreloadServer,
+      config.sombreterreKeepServerData,
       config.allowBasicSessionStore,
       config.lastSeenChangelogVersion
     ]

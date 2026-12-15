@@ -20,7 +20,7 @@ export interface LaunchGame {
    * servers. `serverId` is a bookmark id and nothing else: the main process resolves it against
    * the stored list itself, so a stale id refuses the launch rather than reaching the game.
    */
-  launchGame: (installation: InstallationType | undefined, serverId?: string) => Promise<void>
+  launchGame: (installation: InstallationType | undefined, serverId?: string, options?: GameLaunchOptions) => Promise<void>
   /** True while the launch is parked on #338's question. Render {@link LaunchBackupPrompt} with it. */
   skipBackupPromptOpen: boolean
   /** Closes the prompt and lets the waiting launch carry on, or not. */
@@ -79,7 +79,7 @@ export function useLaunchGame(): LaunchGame {
     }
   }, [])
 
-  async function launchGame(installation: InstallationType | undefined, serverId?: string): Promise<void> {
+  async function launchGame(installation: InstallationType | undefined, serverId?: string, options?: GameLaunchOptions): Promise<void> {
     const id = crypto.randomUUID()
     preventAppClose("add", id, "Started playing Vintage Story.")
 
@@ -144,7 +144,7 @@ export function useLaunchGame(): LaunchGame {
       }
 
       const startedPlaying = Date.now()
-      const result = await runGame(gameVersionToRun, installation, serverId)
+      const result = await runGame(gameVersionToRun, installation, serverId, options)
 
       // Playtime is only recorded once the game actually ran: a launch that
       // never started played for 0 seconds, and crediting it with the sliver

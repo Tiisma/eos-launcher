@@ -119,6 +119,18 @@ describe("buildGameLaunchPlan arguments", () => {
     assert.deepEqual(plan.args, [`--dataPath=${INSTALLATION_PATH}`, "-c", "vintagestoryjoin://play.example.com:42420", "--one --two three"])
   })
 
+  it("passes a world to open as its own pair, start parameters still the single trailing argument", async () => {
+    const plan = await planFor({ openWorld: "eos-creative", startParams: "--one" })
+
+    assert.deepEqual(plan.args, [`--dataPath=${INSTALLATION_PATH}`, "--openWorld", "eos-creative", "--one"])
+  })
+
+  it("joins the server rather than opening a world when both are asked for", async () => {
+    const plan = await planFor({ connectTarget: "play.example.com:42420", openWorld: "eos-creative" })
+
+    assert.deepEqual(plan.args, [`--dataPath=${INSTALLATION_PATH}`, "-c", "play.example.com:42420", ""])
+  })
+
   it("keeps the executable ahead of the connect pair under mono", async () => {
     const plan = await planFor({ fileNames: ["Vintagestory.exe"], connectTarget: "vintagestoryjoin://play.example.com:42420" })
 

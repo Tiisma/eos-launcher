@@ -105,6 +105,8 @@ function minimalConfig(overrides: Partial<ConfigType> = {}): ConfigType {
     receiveBetaUpdates: DEFAULT_RECEIVE_BETA_UPDATES,
     measurePlaySessions: DEFAULT_MEASURE_PLAY_SESSIONS,
     sombreterreOptimum: true,
+    sombreterrePreloadServer: false,
+    sombreterreKeepServerData: false,
     allowBasicSessionStore: DEFAULT_ALLOW_BASIC_SESSION_STORE,
     lastSeenChangelogVersion: "",
     customIcons: [],
@@ -897,6 +899,24 @@ describe("normalizeConfig: sombreterreOptimum", () => {
 
     for (const value of ["false", "no", 0, null, {}]) {
       assert.equal(normalizeConfig({ sombreterreOptimum: value }).sombreterreOptimum, true, String(value))
+    }
+  })
+})
+
+describe("normalizeConfig: server preloading", () => {
+  it("reads a config written before the settings existed as both off", async () => {
+    const { normalizeConfig } = await freshConfigManager()
+    const config = normalizeConfig({})
+    assert.equal(config.sombreterrePreloadServer, false)
+    assert.equal(config.sombreterreKeepServerData, false)
+  })
+
+  it("keeps an explicit yes, and reads anything that is not a boolean as off", async () => {
+    const { normalizeConfig } = await freshConfigManager()
+    assert.equal(normalizeConfig({ sombreterrePreloadServer: true }).sombreterrePreloadServer, true)
+    assert.equal(normalizeConfig({ sombreterreKeepServerData: true }).sombreterreKeepServerData, true)
+    for (const value of ["true", 1, null, {}]) {
+      assert.equal(normalizeConfig({ sombreterrePreloadServer: value }).sombreterrePreloadServer, false, String(value))
     }
   })
 })

@@ -968,6 +968,13 @@
         "setting": "Anonymous data",
         "settingDesc": "Sends the server anonymous technical data (performance, hardware, loading times, crashes) to help fix bugs. No name, account or IP address is kept, and everything is deleted after 30 days."
       },
+      "creativeWorld": "Creative world",
+      "creativeWorldDesc": "Opens your creative world, with the server's mods, to build alone.",
+      "preload": {
+        "setting": "Server preloading",
+        "serverDesc": "Gets the connection to the server ready while the game loads, before the menu: Play then takes you in much faster. The game takes longer to reach the menu. Most useful on a modest computer. Applies at the next Play.",
+        "keepDataDesc": "Also keeps the server's data on this computer (about 130 MB) and loads it while the game loads, for an even faster entry. It updates itself when the server changes. Applies at the next Play."
+      },
       "optimum": {
         "setting": "Optimum",
         "settingDesc": "Plays with Optimum, the performance patch the server recommends. Turn it off if it causes problems: the next Play installs plain Vintage Story next to it (one more download, the first time only) and plays that. Turn it on again to go back to the Optimum version.",

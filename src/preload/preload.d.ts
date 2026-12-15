@@ -83,7 +83,7 @@ declare global {
        * the main process looks the id up in the config it already holds and builds the URL from
        * the record it finds, so nothing typed in the renderer can reach the game's argv.
        */
-      executeGame: (version: GameVersionType, installation: InstallationType, serverId?: string) => Promise<GameExecutionResult>
+      executeGame: (version: GameVersionType, installation: InstallationType, serverId?: string, options?: GameLaunchOptions) => Promise<GameExecutionResult>
       lookForAGameVersion: (path: string) => Promise<{ exists: true; installedGameVersion: string; variant?: GameBuildVariantType } | { exists: false; installedGameVersion?: undefined }>
       /** The play sessions recorded for one Installation, newest first. Read only: nothing writes samples from here. */
       getPlaySessions: (installationId: string) => Promise<PlaySessionsReadResult>

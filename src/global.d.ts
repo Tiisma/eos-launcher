@@ -68,6 +68,18 @@ declare global {
      */
     sombreterreOptimum: boolean
     /**
+     * Whether the game connects to the server during its loading screen, before the main menu, so the
+     * menu's Play only has the world left to load. Off unless the player turns it on. The launcher
+     * hands it to the game's startup hook in ModConfig/eosperformance.json (PreconnectAtLaunch) before
+     * each launch of the server's Installation. See src/ipc/sombreterreStartupHook.ts.
+     */
+    sombreterrePreloadServer: boolean
+    /**
+     * Whether the game keeps the server's data on disk and loads it during that same loading screen
+     * (ReplayServerData). Only applies with {@link sombreterrePreloadServer}. Off unless turned on.
+     */
+    sombreterreKeepServerData: boolean
+    /**
      * Whether the launcher may keep a session on a machine with no system keyring, where the only
      * store left seals it with a key that ships in the binary and so is readable by any program
      * running as the player. Off unless the player turns it on, and read at startup rather than on
@@ -603,6 +615,9 @@ declare global {
    * give once the move has happened, a failure as much as an exit: the file is
    * in the folder either way, and its generated name is only known here.
    */
+  /** How to start the game beyond its Installation. `creativeWorld`: open the server's creative world (its Installation only, never with a server). */
+  type GameLaunchOptions = { creativeWorld?: boolean }
+
   type GameExecutionResult = { ok: true; exitCode: number | null; settingsSetAside?: string } | { ok: false; reason: GameExecutionFailureReason; settingsSetAside?: string }
 
   /** The session report as the domain builds it. Declared by reference so the shape has one home (src/domain/gameLogs/report.ts). */

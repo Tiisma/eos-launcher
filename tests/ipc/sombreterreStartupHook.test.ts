@@ -6,7 +6,15 @@ import { crc32 } from "node:zlib"
 import { afterEach, beforeEach, describe, it } from "vitest"
 
 import "./helpers/electronMock"
-import { PERFORMANCE_HOOK_FILE, STARTUP_HOOK_FILE, STARTUP_HOOK_FOLDER, installStartupHook, startupHookEnvironment } from "@src/ipc/sombreterreStartupHook"
+import {
+  PERFORMANCE_CONFIG_FILE,
+  PERFORMANCE_HOOK_FILE,
+  STARTUP_HOOK_FILE,
+  STARTUP_HOOK_FOLDER,
+  applyPreloadSettings,
+  installStartupHook,
+  startupHookEnvironment
+} from "@src/ipc/sombreterreStartupHook"
 
 /** A STORE-only zip of the given entries, enough for yauzl. */
 function zipOf(entries: Record<string, Buffer>): Buffer {
@@ -121,5 +129,43 @@ describe("sombreterre startup hook", () => {
     assert.deepEqual(await startupHookEnvironment(installation), {
       DOTNET_STARTUP_HOOKS: join(installation, STARTUP_HOOK_FOLDER, PERFORMANCE_HOOK_FILE)
     })
+  })
+})
+
+describe("applyPreloadSettings", () => {
+  let installation: string
+
+  beforeEach(() => {
+    installation = mkdtempSync(join(tmpdir(), "eos-preload-"))
+  })
+  afterEach(() => {
+    rmSync(installation, { recursive: true, force: true })
+  })
+
+  const configPath = (): string => join(installation, "ModConfig", PERFORMANCE_CONFIG_FILE)
+  const readConfig = (): Record<string, unknown> => JSON.parse(readFileSync(configPath(), "utf-8")) as Record<string, unknown>
+
+  it("writes both switches into a new file", async () => {
+    await applyPreloadSettings(installation, { preloadServer: true, keepServerData: true })
+    assert.deepEqual(readConfig(), { PreconnectAtLaunch: true, ReplayServerData: true })
+  })
+
+  it("keeps the mod's own keys, a byte order mark included", async () => {
+    mkdirSync(join(installation, "ModConfig"))
+    writeFileSync(configPath(), "\uFEFF" + JSON.stringify({ PreloadAtLaunch: false, GuardUnload: true, PreconnectAtLaunch: true }))
+    await applyPreloadSettings(installation, { preloadServer: false, keepServerData: true })
+    assert.deepEqual(readConfig(), { PreloadAtLaunch: false, GuardUnload: true, PreconnectAtLaunch: false, ReplayServerData: false })
+  })
+
+  it("never keeps the server's data without the server preloading", async () => {
+    await applyPreloadSettings(installation, { preloadServer: false, keepServerData: true })
+    assert.equal(readConfig()["ReplayServerData"], false)
+  })
+
+  it("replaces a file that is not a JSON object", async () => {
+    mkdirSync(join(installation, "ModConfig"))
+    writeFileSync(configPath(), "[1, 2")
+    await applyPreloadSettings(installation, { preloadServer: true, keepServerData: false })
+    assert.deepEqual(readConfig(), { PreconnectAtLaunch: true, ReplayServerData: false })
   })
 })

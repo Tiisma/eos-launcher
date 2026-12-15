@@ -18,8 +18,9 @@ export function preventAppClose(action: "add" | "remove", id: string, desc: stri
  * main process looks the id up in the config it already holds and builds the join URL from the
  * record it finds there, so no address the renderer knows can reach the game's arguments.
  */
-export function runGame(gameVersion: GameVersionType, installation: InstallationType, serverId?: string): Promise<GameExecutionResult> {
-  return window.api.gameManager.executeGame(gameVersion, installation, serverId)
+export function runGame(gameVersion: GameVersionType, installation: InstallationType, serverId?: string, options?: GameLaunchOptions): Promise<GameExecutionResult> {
+  // Options only when there are some, so a plain launch sends what it always did.
+  return options ? window.api.gameManager.executeGame(gameVersion, installation, serverId, options) : window.api.gameManager.executeGame(gameVersion, installation, serverId)
 }
 
 export function checkInstallationPathExists(path: string): Promise<boolean> {

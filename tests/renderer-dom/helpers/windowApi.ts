@@ -59,6 +59,8 @@ export function createMockConfig(overrides: MockConfigOverrides = {}): ConfigTyp
     receiveBetaUpdates: null,
     measurePlaySessions: true,
     sombreterreOptimum: true,
+    sombreterrePreloadServer: false,
+    sombreterreKeepServerData: false,
     allowBasicSessionStore: false,
     lastSeenChangelogVersion: "",
     customIcons: [],

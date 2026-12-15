@@ -59,18 +59,32 @@ function SombreterreHome(): JSX.Element {
           <PlayersBadge status={gate.status} />
 
           {linked || gate.account === undefined ? (
-            <NormalButton
-              title={t("features.sombreterre.play")}
-              variant="primary"
-              size="lg"
-              className="h-16 w-80 font-serif text-2xl tracking-wide shadow-[0_6px_16px_rgba(210,112,46,0.35)]"
-              disabled={busy || !ready || !gate.canPlay || launcherUpdate.blocksPlay}
-              onClick={() => {
-                void play()
-              }}
-            >
-              {busy ? <FiLoader className="animate-spin" /> : <p>{t("features.sombreterre.play")}</p>}
-            </NormalButton>
+            <>
+              <NormalButton
+                title={t("features.sombreterre.play")}
+                variant="primary"
+                size="lg"
+                className="h-16 w-80 font-serif text-2xl tracking-wide shadow-[0_6px_16px_rgba(210,112,46,0.35)]"
+                disabled={busy || !ready || !gate.canPlay || launcherUpdate.blocksPlay}
+                onClick={() => {
+                  void play()
+                }}
+              >
+                {busy ? <FiLoader className="animate-spin" /> : <p>{t("features.sombreterre.play")}</p>}
+              </NormalButton>
+
+              <NormalButton
+                title={t("features.sombreterre.creativeWorldDesc")}
+                size="md"
+                className="w-80 font-serif tracking-wide"
+                disabled={busy || !ready || !gate.canPlay || launcherUpdate.blocksPlay}
+                onClick={() => {
+                  void play("creative")
+                }}
+              >
+                <p>{t("features.sombreterre.creativeWorld")}</p>
+              </NormalButton>
+            </>
           ) : (
             <NormalButton
               title={t("features.sombreterre.discord.link")}

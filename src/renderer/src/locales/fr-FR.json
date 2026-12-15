@@ -1003,6 +1003,13 @@
         "setting": "Données anonymes",
         "settingDesc": "Envoie au serveur des données techniques anonymes (performances, matériel, temps de chargement, plantages) pour l'aider à corriger les bugs. Aucun nom, compte ni adresse IP n'est conservé, et tout est supprimé après 30 jours."
       },
+      "creativeWorld": "Monde créatif",
+      "creativeWorldDesc": "Ouvre votre monde créatif, avec les mods du serveur, pour construire seul.",
+      "preload": {
+        "setting": "Préchargement du serveur",
+        "serverDesc": "Prépare la connexion au serveur pendant le chargement du jeu, avant le menu : « Jouer » vous fait ensuite entrer bien plus vite. Le jeu met plus de temps à arriver au menu. Utile surtout sur un ordinateur modeste. S'applique au prochain Jouer.",
+        "keepDataDesc": "Garde aussi les données du serveur sur cet ordinateur (environ 130 Mo) et les charge pendant le chargement du jeu, pour une entrée encore plus rapide. Elles se mettent à jour d'elles-mêmes quand le serveur change. S'applique au prochain Jouer."
+      },
       "optimum": {
         "setting": "Optimum",
         "settingDesc": "Joue avec Optimum, le patch de performances recommandé par le serveur. Désactivez-le s'il pose problème : le prochain Jouer installe Vintage Story d'origine à côté (un téléchargement de plus, la première fois seulement) et lance celui-ci. Réactivez-le pour revenir à la version Optimum.",

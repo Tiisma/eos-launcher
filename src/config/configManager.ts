@@ -838,6 +838,10 @@ export function normalizeConfig(config: unknown, { atStartup = false }: { atStar
     measurePlaySessions: asBoolean(rawConfig.measurePlaySessions, defaultConfig.measurePlaySessions),
     // A config written before this setting existed reads as the shipped default, which is Optimum on.
     sombreterreOptimum: asBoolean(rawConfig.sombreterreOptimum, defaultConfig.sombreterreOptimum),
+    // Both off for a config written before these settings existed, and for anything not a boolean:
+    // they make the game's start longer, which a player opts into.
+    sombreterrePreloadServer: asBoolean(rawConfig.sombreterrePreloadServer, defaultConfig.sombreterrePreloadServer),
+    sombreterreKeepServerData: asBoolean(rawConfig.sombreterreKeepServerData, defaultConfig.sombreterreKeepServerData),
     // Anything that is not an explicit `true`, missing included, is off. A hand-edited config that
     // says "yes" in any other spelling does not count: this one weakens where a session is kept,
     // so it takes a real answer from the toggle and nothing else.

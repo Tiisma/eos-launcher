@@ -38,6 +38,8 @@ export const DEFAULT_CONFIG_BASE: Omit<ConfigType, "schemaVersion" | "defaultIns
   receiveBetaUpdates: DEFAULT_RECEIVE_BETA_UPDATES,
   measurePlaySessions: DEFAULT_MEASURE_PLAY_SESSIONS,
   sombreterreOptimum: SOMBRETERRE_PROFILE.optimum,
+  sombreterrePreloadServer: false,
+  sombreterreKeepServerData: false,
   allowBasicSessionStore: DEFAULT_ALLOW_BASIC_SESSION_STORE,
   lastSeenChangelogVersion: "",
   customIcons: []

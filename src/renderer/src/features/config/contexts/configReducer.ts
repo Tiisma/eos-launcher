@@ -23,6 +23,8 @@ export enum CONFIG_ACTIONS {
   SET_RECEIVE_BETA_UPDATES = "SET_RECEIVE_BETA_UPDATES",
   SET_MEASURE_PLAY_SESSIONS = "SET_MEASURE_PLAY_SESSIONS",
   SET_SOMBRETERRE_OPTIMUM = "SET_SOMBRETERRE_OPTIMUM",
+  SET_SOMBRETERRE_PRELOAD_SERVER = "SET_SOMBRETERRE_PRELOAD_SERVER",
+  SET_SOMBRETERRE_KEEP_SERVER_DATA = "SET_SOMBRETERRE_KEEP_SERVER_DATA",
   SET_ALLOW_BASIC_SESSION_STORE = "SET_ALLOW_BASIC_SESSION_STORE",
   SET_LAST_SEEN_CHANGELOG_VERSION = "SET_LAST_SEEN_CHANGELOG_VERSION",
 
@@ -181,6 +183,18 @@ export interface SetMeasurePlaySessions {
 /** Whether Play uses the Optimum-patched build. The next Play is what acts on it. See src/domain/sombreterre/optimum.ts. */
 export interface SetSombreterreOptimum {
   type: CONFIG_ACTIONS.SET_SOMBRETERRE_OPTIMUM
+  payload: boolean
+}
+
+/** Whether the game connects to the server during its loading screen. The next Play is what acts on it. */
+export interface SetSombreterrePreloadServer {
+  type: CONFIG_ACTIONS.SET_SOMBRETERRE_PRELOAD_SERVER
+  payload: boolean
+}
+
+/** Whether the game keeps the server's data and loads it during its loading screen. The next Play is what acts on it. */
+export interface SetSombreterreKeepServerData {
+  type: CONFIG_ACTIONS.SET_SOMBRETERRE_KEEP_SERVER_DATA
   payload: boolean
 }
 
@@ -370,6 +384,8 @@ export type ConfigAction =
   | SetReceiveBetaUpdates
   | SetMeasurePlaySessions
   | SetSombreterreOptimum
+  | SetSombreterrePreloadServer
+  | SetSombreterreKeepServerData
   | SetAllowBasicSessionStore
   | SetLastSeenChangelogVersion
   | AddInstallation
@@ -445,6 +461,10 @@ export const configReducer = (config: ConfigType, action: ConfigAction): ConfigT
       return { ...config, measurePlaySessions: action.payload }
     case CONFIG_ACTIONS.SET_SOMBRETERRE_OPTIMUM:
       return { ...config, sombreterreOptimum: action.payload }
+    case CONFIG_ACTIONS.SET_SOMBRETERRE_PRELOAD_SERVER:
+      return { ...config, sombreterrePreloadServer: action.payload }
+    case CONFIG_ACTIONS.SET_SOMBRETERRE_KEEP_SERVER_DATA:
+      return { ...config, sombreterreKeepServerData: action.payload }
     case CONFIG_ACTIONS.SET_ALLOW_BASIC_SESSION_STORE:
       return { ...config, allowBasicSessionStore: action.payload }
     case CONFIG_ACTIONS.SET_LAST_SEEN_CHANGELOG_VERSION:
