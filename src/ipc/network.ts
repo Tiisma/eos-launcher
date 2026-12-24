@@ -166,7 +166,11 @@ export function requestBoundedBuffer(url: URL, options: BoundedRequestOptions = 
       url: url.toString(),
       method,
       redirect: "error",
-      credentials: "omit"
+      credentials: "omit",
+      // Always ask the server whether a cached copy still holds. The game's version catalog sends no
+      // cache headers, so Chromium kept serving an old copy by its own guess for days: a new game
+      // release (1.22.8) stayed invisible and Play said it was not on the official list.
+      cache: "no-cache"
     })
 
     const overallTimeout = setTimeout(() => {
