@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { describe, it } from "vitest"
 
 import {
+  GAME_VERSION_PATTERN,
   foreignModNames,
   installedModDbFile,
   optionalModsToInstall,
@@ -271,5 +272,12 @@ describe("addresses", () => {
   it("accepts plain zip names only", () => {
     assert.equal(isSafePackFileName("carryon_1.10.4.zip"), true)
     assert.equal(isSafePackFileName("a|b.zip"), false)
+  })
+})
+
+describe("GAME_VERSION_PATTERN", () => {
+  it("takes release and pre-release game versions, and nothing that could leave a folder name", () => {
+    for (const version of ["1.22.8", "1.23.0-rc.1", "1.22.0-pre.3"]) assert.ok(GAME_VERSION_PATTERN.test(version), version)
+    for (const version of ["", "1.22", "../1.22.8", "1.22.8/x", "1.22.8 ", "latest", "1.22.8+build"]) assert.ok(!GAME_VERSION_PATTERN.test(version), version)
   })
 })

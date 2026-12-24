@@ -5,6 +5,7 @@ import fse from "fs-extra"
 
 import { parseModDetailResponse } from "@domain/mods/moddb"
 import {
+  GAME_VERSION_PATTERN,
   PACK_STATE_FILE_NAME,
   foreignModNames,
   installedModDbFile,
@@ -46,6 +47,9 @@ const OPTIONAL_CHOICES_FILE_NAME = "sombreterre-optional.json"
 
 /** The Optimum test release this player picked. Absent: they follow the stable one. */
 const OPTIMUM_CHOICE_FILE_NAME = "sombreterre-optimum.json"
+
+/** The game version the server last announced, kept for when it cannot be asked. */
+const GAME_VERSION_FILE_NAME = "sombreterre-game.json"
 
 export type PackSyncProgress = { done: number; total: number }
 
@@ -137,11 +141,18 @@ async function fetchManifest(): Promise<PackManifest | undefined> {
 const OPTIMUM_OFFER_TTL_MS = 5 * 60_000
 let optimumOffer: { stable: string | undefined; testing: string[]; at: number } | undefined
 
+function gameVersionPath(): string {
+  return join(app.getPath("userData"), GAME_VERSION_FILE_NAME)
+}
+
 /** Asks the server which Optimum versions it offers. On failure the last answer stands, if there was one. */
 async function refreshOptimumOffer(): Promise<typeof optimumOffer> {
   try {
     const manifest = await fetchManifest()
-    if (manifest) optimumOffer = { stable: manifest.optimum, testing: manifest.optimumTest, at: Date.now() }
+    if (manifest) {
+      optimumOffer = { stable: manifest.optimum, testing: manifest.optimumTest, at: Date.now() }
+      await rememberGameVersion(manifest.gameVersion)
+    }
   } catch (error) {
     logMessage("debug", `${LOG_PREFIX} [refreshOptimumOffer] Pack manifest unreachable: ${getErrorMessage(error)}`)
   }
@@ -166,6 +177,29 @@ export async function serverOptimumVersion(): Promise<string | undefined> {
   const fresh = optimumOffer && Date.now() - optimumOffer.at < OPTIMUM_OFFER_TTL_MS
   const offer = fresh ? optimumOffer : await refreshOptimumOffer()
   return chosenOptimumVersion(offer?.stable, offer?.testing ?? [], await readOptimumChoice())
+}
+
+async function rememberGameVersion(version: string): Promise<void> {
+  if (!GAME_VERSION_PATTERN.test(version) || (await lastGameVersion()) === version) return
+  await writeJsonAtomic(gameVersionPath(), { version }, { spaces: 2 })
+  logMessage("info", `${LOG_PREFIX} [rememberGameVersion] The server now runs Vintage Story ${version}.`)
+}
+
+/** The game version the server last announced, or the profile's own before it was ever reached. */
+export async function lastGameVersion(): Promise<string> {
+  const raw: unknown = await fse.readJson(gameVersionPath()).catch(() => undefined)
+  const version = isRecord(raw) ? raw["version"] : undefined
+  return typeof version === "string" && GAME_VERSION_PATTERN.test(version) ? version : SOMBRETERRE_PROFILE.gameVersion
+}
+
+/**
+ * The game version Play installs and runs: the one the server's pack is built for, so a new game
+ * release only needs the server updated, not the launcher. When the server cannot be asked, the last
+ * version it announced, so a player is never sent back to an older game.
+ */
+export async function serverGameVersion(): Promise<string> {
+  await refreshOptimumOffer()
+  return lastGameVersion()
 }
 
 /** The Optimum versions the server offers now, and the one this player runs. Null when it was never reached. */
@@ -220,7 +254,7 @@ export async function chooseOptionalMod(modid: string, chosen: boolean): Promise
  * sync and leaves the state file describing what was there before, so the next run retries the
  * missing archives rather than trusting a half-finished one.
  */
-export async function syncSombreterrePack(installationPath: string, onProgress: (progress: PackSyncProgress) => void): Promise<PackSyncResult> {
+export async function syncSombreterrePack(installationPath: string, gameVersion: string, onProgress: (progress: PackSyncProgress) => void): Promise<PackSyncResult> {
   const manifestUrl = packManifestUrl()
   if (!manifestUrl) return { ok: false, reason: "bad-manifest-url" }
 
@@ -242,7 +276,7 @@ export async function syncSombreterrePack(installationPath: string, onProgress: 
     logMessage("warn", `${LOG_PREFIX} [syncSombreterrePack] Pack manifest refused: ${parsed.reason}.`)
     return { ok: false, reason: "bad-manifest" }
   }
-  if (parsed.manifest.gameVersion !== SOMBRETERRE_PROFILE.gameVersion) return { ok: false, reason: "game-version-mismatch" }
+  if (parsed.manifest.gameVersion !== gameVersion) return { ok: false, reason: "game-version-mismatch" }
 
   const modsFolder = join(installationPath, "Mods")
   const scratchFolder = join(installationPath, DOWNLOAD_FOLDER_NAME)

@@ -52,7 +52,7 @@ function SombreterreHome(): JSX.Element {
 
         <div className="flex flex-col items-center gap-3">
           <h1 className="font-serif text-5xl [font-variant:small-caps] tracking-[0.12em] text-zinc-100 [text-shadow:0_2px_12px_#000]">{SOMBRETERRE_PROFILE.name}</h1>
-          <p className="font-serif italic text-zinc-400">{t("features.sombreterre.serverLine", { version: SOMBRETERRE_PROFILE.gameVersion })}</p>
+          <p className="font-serif italic text-zinc-400">{t("features.sombreterre.serverLine", { version: playState.gameVersion })}</p>
         </div>
 
         <div className="flex flex-col items-center gap-4">

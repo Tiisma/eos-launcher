@@ -91,7 +91,8 @@ const api: BridgeAPI = {
     getGameLogReport: (installationPath: string): Promise<GameLogReportResult> => ipcRenderer.invoke(IPC_CHANNELS.GAME_MANAGER.GET_GAME_LOG_REPORT, installationPath)
   },
   sombreterre: {
-    syncPack: (installationPath: string): Promise<PackSyncResult> => ipcRenderer.invoke(IPC_CHANNELS.SOMBRETERRE.SYNC_PACK, installationPath),
+    syncPack: (installationPath: string, gameVersion: string): Promise<PackSyncResult> => ipcRenderer.invoke(IPC_CHANNELS.SOMBRETERRE.SYNC_PACK, installationPath, gameVersion),
+    gameVersion: (): Promise<string> => ipcRenderer.invoke(IPC_CHANNELS.SOMBRETERRE.GAME_VERSION),
     onSyncProgress: (callback: (payload: { done: number; total: number }) => void): Unsubscribe => subscribe(IPC_CHANNELS.SOMBRETERRE.SYNC_PROGRESS, callback),
     serverStatus: (): Promise<SombreterreServerStatus> => ipcRenderer.invoke(IPC_CHANNELS.SOMBRETERRE.SERVER_STATUS),
     accountState: (): Promise<SombreterreAccountState> => ipcRenderer.invoke(IPC_CHANNELS.SOMBRETERRE.ACCOUNT_STATE),

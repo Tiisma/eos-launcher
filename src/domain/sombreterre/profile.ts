@@ -20,13 +20,13 @@ export interface SombreterreProfile {
   name: string
   /** Fixed id of the one Installation the launcher manages. */
   installationId: string
-  /** The only game version the launcher installs and launches. */
+  /** The game version used until the server has announced its own (see serverGameVersion in src/ipc/sombreterrePack.ts). */
   gameVersion: string
   /** Whether the build is patched with Optimum. */
   optimum: boolean
   /**
-   * The Optimum release installed, pinned like {@link gameVersion} so a new Optimum (for a newer game
-   * version, say) never reaches players before the server has moved to it. Empty for the latest.
+   * The Optimum release installed when the server names none, pinned so a new Optimum never reaches
+   * players before the server has moved to it. Empty for the latest.
    */
   optimumVersion: string
   server: SombreterreServer
@@ -71,9 +71,9 @@ export interface SombreterreProfile {
 export const SOMBRETERRE_PROFILE: SombreterreProfile = {
   name: "The Exiles of Shadowland",
   installationId: "sombreterre",
-  gameVersion: "1.22.7",
+  gameVersion: "1.22.8",
   optimum: true,
-  optimumVersion: "0.4.6",
+  optimumVersion: "0.4.13",
   server: { id: "sombreterre-server", name: "The Exiles of Shadowland", host: "57.129.112.230", port: 42420 },
   connectOnLaunch: false,
   gateBaseUrl: "https://eos-gate.duckdns.org:8443/",

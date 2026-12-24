@@ -60,3 +60,44 @@ describe("the player's Optimum version", () => {
     assert.equal(await pack.listOptimumVersions(), null)
   })
 })
+
+describe("the server's game version", () => {
+  let userData: string
+
+  beforeEach(() => {
+    vi.resetModules()
+    userData = mkdtempSync(join(tmpdir(), "eos-game-"))
+    setElectronUserDataPath(userData)
+    server.manifest = {}
+    server.down = false
+  })
+  afterEach(() => {
+    rmSync(userData, { recursive: true, force: true })
+  })
+
+  it("is the one the server's pack is built for, so a new game release needs no new launcher", async () => {
+    server.manifest = { gameVersion: "1.22.8" }
+    const pack = await import("@src/ipc/sombreterrePack")
+    assert.equal(await pack.serverGameVersion(), "1.22.8")
+  })
+
+  it("stays on the last version announced while the server cannot be asked", async () => {
+    server.manifest = { gameVersion: "1.22.8" }
+    const pack = await import("@src/ipc/sombreterrePack")
+    await pack.serverGameVersion()
+    server.down = true
+    vi.resetModules()
+    const again = await import("@src/ipc/sombreterrePack")
+    assert.equal(await again.serverGameVersion(), "1.22.8")
+  })
+
+  it("is the profile's own before the server was ever reached, and never a name unfit for a folder", async () => {
+    const { SOMBRETERRE_PROFILE } = await import("@domain/sombreterre/profile")
+    server.down = true
+    const pack = await import("@src/ipc/sombreterrePack")
+    assert.equal(await pack.serverGameVersion(), SOMBRETERRE_PROFILE.gameVersion)
+    server.down = false
+    server.manifest = { gameVersion: "1.22.8+..x" }
+    assert.equal(await pack.serverGameVersion(), SOMBRETERRE_PROFILE.gameVersion)
+  })
+})

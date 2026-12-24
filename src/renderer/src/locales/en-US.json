@@ -870,7 +870,7 @@
         "bad-manifest-url": "Mods not updated: the pack address in this launcher is not one it may use. Ask the server staff for a fixed launcher.",
         "pack-unreachable": "Mods not updated: the server's pack could not be reached. Check your connection, then try again.",
         "bad-manifest": "Mods not updated: the server's pack list is unreadable. Tell the server staff.",
-        "game-version-mismatch": "Mods not updated: the server's pack is for another game version than this launcher. Ask the server staff for an updated launcher.",
+        "game-version-mismatch": "Mods not updated: the server just changed its game version. Click Play again.",
         "moddb-unreachable": "Mods not updated: the ModDB did not answer for {{modid}}. Try again in a moment.",
         "moddb-release-missing": "Mods not updated: the ModDB has no release of {{modid}} at the version the server needs. Tell the server staff.",
         "download-failed": "Mods not updated: {{modid}} could not be downloaded. Check your connection, then try again.",

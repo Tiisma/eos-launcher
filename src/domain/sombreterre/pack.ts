@@ -112,6 +112,12 @@ export type ParsePackManifestResult = { ok: true; manifest: PackManifest } | { o
 
 const MODID_PATTERN = /^[a-z0-9_-]{1,64}$/i
 const VERSION_PATTERN = /^[0-9A-Za-z.+-]{1,64}$/
+
+/**
+ * A game version the launcher will install, such as "1.22.8" or "1.23.0-rc.1": it names a folder on
+ * disk and is looked up in the official catalog, so nothing else is taken from the server.
+ */
+export const GAME_VERSION_PATTERN = /^\d{1,4}\.\d{1,4}\.\d{1,4}(-[0-9A-Za-z]{1,16}(\.[0-9A-Za-z]{1,16})?)?$/
 const SHA256_PATTERN = /^[0-9a-f]{64}$/
 
 /**

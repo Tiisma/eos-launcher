@@ -5,7 +5,8 @@ import { assertTrustedIpcSender } from "@src/ipc/ipcSecurity"
 import { assertConfiguredInstallationPath } from "@src/ipc/pathPolicy"
 import { isRecord } from "@src/ipc/validation"
 import { clearGameCache } from "@src/ipc/sombreterreCache"
-import { chooseOptimumVersion, chooseOptionalMod, listOptimumVersions, listOptionalMods, syncSombreterrePack } from "@src/ipc/sombreterrePack"
+import { GAME_VERSION_PATTERN } from "@domain/sombreterre/pack"
+import { chooseOptimumVersion, chooseOptionalMod, listOptimumVersions, listOptionalMods, serverGameVersion, syncSombreterrePack } from "@src/ipc/sombreterrePack"
 import { getGateAccount, getGateStatus, linkDiscord, prepareLaunchTicket, unlinkDiscord } from "@src/ipc/sombreterreGate"
 import { getMetricsConsent, reportLaunch, reportPendingCrash, setMetricsConsent, writeGameConsent } from "@src/ipc/sombreterreMetrics"
 import { getErrorMessage, logMessage } from "@src/utils/logManager"
@@ -20,8 +21,14 @@ const syncing = new Set<string>()
  * the manifest address, every download URL and every file name come from the profile and the
  * manifest on this side.
  */
-ipcMain.handle(IPC_CHANNELS.SOMBRETERRE.SYNC_PACK, async (event, installationPath: unknown): Promise<PackSyncResult> => {
+ipcMain.handle(IPC_CHANNELS.SOMBRETERRE.GAME_VERSION, async (event): Promise<string> => {
   assertTrustedIpcSender(event)
+  return serverGameVersion()
+})
+
+ipcMain.handle(IPC_CHANNELS.SOMBRETERRE.SYNC_PACK, async (event, installationPath: unknown, gameVersion: unknown): Promise<PackSyncResult> => {
+  assertTrustedIpcSender(event)
+  if (typeof gameVersion !== "string" || !GAME_VERSION_PATTERN.test(gameVersion)) return { ok: false, reason: "refused" }
 
   let safePath: string
   try {
@@ -33,7 +40,7 @@ ipcMain.handle(IPC_CHANNELS.SOMBRETERRE.SYNC_PACK, async (event, installationPat
 
   syncing.add(safePath)
   try {
-    return await syncSombreterrePack(safePath, (progress) => {
+    return await syncSombreterrePack(safePath, gameVersion, (progress) => {
       if (!event.sender.isDestroyed()) event.sender.send(IPC_CHANNELS.SOMBRETERRE.SYNC_PROGRESS, progress)
     })
   } catch (error) {

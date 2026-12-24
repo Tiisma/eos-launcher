@@ -142,6 +142,7 @@ export function createMockWindowApi(overrides: WindowApiOverrides = {}): MockedB
     },
     sombreterre: {
       syncPack: vi.fn(notMocked("sombreterre.syncPack")),
+      gameVersion: vi.fn(async () => "1.22.7"),
       onSyncProgress: vi.fn(noopUnsubscribe),
       serverStatus: vi.fn(async () => ({ ok: false as const })),
       accountState: vi.fn(async () => ({ linked: false as const })),

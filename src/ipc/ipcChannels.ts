@@ -88,6 +88,7 @@ export const IPC_CHANNELS = {
   },
   SOMBRETERRE: {
     SYNC_PACK: "sombreterre-sync-pack",
+    GAME_VERSION: "sombreterre-game-version",
     SYNC_PROGRESS: "sombreterre-sync-progress",
     SERVER_STATUS: "sombreterre-server-status",
     ACCOUNT_STATE: "sombreterre-account-state",

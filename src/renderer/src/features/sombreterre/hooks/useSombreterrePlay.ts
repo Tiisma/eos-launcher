@@ -30,6 +30,8 @@ export interface SombreterrePlay {
   ready: boolean
   /** Prepares everything, then starts the game: onto the server's main menu, or into the creative world. */
   play: (target?: SombreterrePlayTarget) => Promise<void>
+  /** The game version the server runs, as last heard: the one Play installs. */
+  gameVersion: string
 }
 
 /** Where Play leads: the server (through its main menu), or the player's creative world, built alone with the server's mods. */
@@ -37,9 +39,9 @@ export type SombreterrePlayTarget = "server" | "creative"
 
 const SERVER_BOOKMARK: ServerBookmarkType = { ...SOMBRETERRE_PROFILE.server, lastLaunched: -1 }
 
-/** The build the profile asks for, preferring an Optimum-patched one when the player wants Optimum and a plain one otherwise. */
-function findGameVersion(gameVersions: readonly GameVersionType[], wantOptimum: boolean): GameVersionType | undefined {
-  const usable = gameVersions.filter((gv) => gv.version === SOMBRETERRE_PROFILE.gameVersion && !isInterruptedInstall(gv) && !gv._installing && !gv._deleting)
+/** A build of the server's game version, preferring an Optimum-patched one when the player wants Optimum and a plain one otherwise. */
+function findGameVersion(gameVersions: readonly GameVersionType[], version: string, wantOptimum: boolean): GameVersionType | undefined {
+  const usable = gameVersions.filter((gv) => gv.version === version && !isInterruptedInstall(gv) && !gv._installing && !gv._deleting)
   return preferredBuild(usable, wantOptimum)
 }
 
@@ -81,6 +83,12 @@ export function useSombreterrePlay(): SombreterrePlay {
 
   const [phase, setPhase] = useState<SombreterrePhase>("idle")
   const [syncProgress, setSyncProgress] = useState<{ done: number; total: number } | undefined>()
+  // The profile's version until the server has answered; Play asks again before it installs anything.
+  const [serverVersion, setServerVersion] = useState(SOMBRETERRE_PROFILE.gameVersion)
+
+  useEffect(() => {
+    void window.api.sombreterre.gameVersion().then(setServerVersion, () => undefined)
+  }, [])
 
   /** Seconds the game install took during the current Play, for the anonymous metrics. */
   const installSeconds = useRef<number | undefined>(undefined)
@@ -94,26 +102,26 @@ export function useSombreterrePlay(): SombreterrePlay {
     addNotification(t(messageKey, values), "error")
   }
 
-  async function ensureGameVersion(): Promise<GameVersionType | undefined> {
+  async function ensureGameVersion(version: string): Promise<GameVersionType | undefined> {
     const wanted = latest.current.wantOptimum
-    const installed = findGameVersion(latest.current.gameVersions, wanted)
+    const installed = findGameVersion(latest.current.gameVersions, version, wanted)
     // With Optimum off, an Optimum build is never found here: a vanilla build is installed beside it instead.
     if (installed) return bringOptimumUpToDate(installed)
 
-    const downloadable = catalog.gameVersions.find((version) => version.version === SOMBRETERRE_PROFILE.gameVersion)
+    const downloadable = catalog.gameVersions.find((candidate) => candidate.version === version)
     if (!downloadable) {
-      fail(catalog.failed ? "features.sombreterre.catalogUnreachable" : "features.sombreterre.versionUnavailable", { version: SOMBRETERRE_PROFILE.gameVersion })
+      fail(catalog.failed ? "features.sombreterre.catalogUnreachable" : "features.sombreterre.versionUnavailable", { version })
       return undefined
     }
 
     let optimum: OptimumManifestInfo | undefined
     if (wanted) {
       const manifest = await window.api.optimumManager.getManifest()
-      if (manifest.ok && manifest.manifest.supportedGameVersions.includes(SOMBRETERRE_PROFILE.gameVersion)) optimum = manifest.manifest
-      else addNotification(t("features.sombreterre.optimumUnavailable", { version: SOMBRETERRE_PROFILE.gameVersion }), "warning")
+      if (manifest.ok && manifest.manifest.supportedGameVersions.includes(version)) optimum = manifest.manifest
+      else addNotification(t("features.sombreterre.optimumUnavailable", { version }), "warning")
     }
 
-    const name = optimum ? `${SOMBRETERRE_PROFILE.gameVersion}-optimum` : SOMBRETERRE_PROFILE.gameVersion
+    const name = optimum ? `${version}-optimum` : version
     const folder = firstFreeFolder(await createPathBuilderPort().join([settings.defaultVersionsFolder, name]), latest.current.foldersInUse)
 
     setPhase("installing-game")
@@ -122,7 +130,7 @@ export function useSombreterrePlay(): SombreterrePlay {
     installSeconds.current = seconds() - installStarted
 
     await nextFrame()
-    return findGameVersion(latest.current.gameVersions, latest.current.wantOptimum)
+    return findGameVersion(latest.current.gameVersions, version, latest.current.wantOptimum)
   }
 
   /**
@@ -135,7 +143,12 @@ export function useSombreterrePlay(): SombreterrePlay {
     if (!latest.current.wantOptimum) return installed
 
     const manifest = await window.api.optimumManager.getManifest()
-    if (!manifest.ok || !shouldApplyOptimum(installed.variant, installed.version, manifest.manifest)) return installed
+    if (!manifest.ok) return installed
+    if (!manifest.manifest.supportedGameVersions.includes(installed.version)) {
+      window.api.utils.logMessage("warn", `${LOG_TAG} Optimum ${manifest.manifest.optimumVersion} is not made for Vintage Story ${installed.version}; playing the installed build.`)
+      return installed
+    }
+    if (!shouldApplyOptimum(installed.variant, installed.version, manifest.manifest)) return installed
 
     window.api.utils.logMessage("info", `${LOG_TAG} Bringing Optimum to ${manifest.manifest.optimumVersion}.`)
     setPhase("updating-optimum")
@@ -143,7 +156,7 @@ export function useSombreterrePlay(): SombreterrePlay {
     if (!updated) window.api.utils.logMessage("warn", `${LOG_TAG} Optimum not updated; playing the installed build.`)
 
     await nextFrame()
-    return findGameVersion(latest.current.gameVersions, latest.current.wantOptimum)
+    return findGameVersion(latest.current.gameVersions, installed.version, latest.current.wantOptimum)
   }
 
   async function ensureInstallation(gameVersion: GameVersionType): Promise<InstallationType | undefined> {
@@ -215,7 +228,9 @@ export function useSombreterrePlay(): SombreterrePlay {
     }
 
     try {
-      const gameVersion = await ensureGameVersion()
+      const version = await window.api.sombreterre.gameVersion()
+      setServerVersion(version)
+      const gameVersion = await ensureGameVersion(version)
       if (!gameVersion) return report("game-install")
       optimumVersion = gameVersion.variant?.version
 
@@ -228,7 +243,7 @@ export function useSombreterrePlay(): SombreterrePlay {
       setPhase("syncing-mods")
       setSyncProgress(undefined)
       const syncStarted = seconds()
-      const synced = await window.api.sombreterre.syncPack(installation.path)
+      const synced = await window.api.sombreterre.syncPack(installation.path, version)
       syncSeconds = seconds() - syncStarted
       if (!synced.ok) {
         report(`sync:${synced.reason}`)
@@ -263,5 +278,5 @@ export function useSombreterrePlay(): SombreterrePlay {
     }
   }
 
-  return { phase, syncProgress, ready: !catalog.loading || findGameVersion(gameVersions, wantOptimum) !== undefined, play }
+  return { phase, syncProgress, ready: !catalog.loading || findGameVersion(gameVersions, serverVersion, wantOptimum) !== undefined, play, gameVersion: serverVersion }
 }

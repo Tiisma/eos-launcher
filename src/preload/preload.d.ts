@@ -94,7 +94,9 @@ declare global {
     }
     /** The Sombreterre pack: one call that brings an Installation's Mods in line with the server's. */
     sombreterre: {
-      syncPack: (installationPath: string) => Promise<PackSyncResult>
+      syncPack: (installationPath: string, gameVersion: string) => Promise<PackSyncResult>
+      /** The game version the server runs, or the last one it announced. */
+      gameVersion: () => Promise<string>
       onSyncProgress: (callback: (payload: { done: number; total: number }) => void) => Unsubscribe
       serverStatus: () => Promise<SombreterreServerStatus>
       accountState: () => Promise<SombreterreAccountState>

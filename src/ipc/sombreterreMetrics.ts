@@ -6,10 +6,10 @@ import fse from "fs-extra"
 
 import { lastCrashText, parseCrashFile } from "@domain/gameLogs/crashFile"
 import { maskValues, redactSensitiveText } from "@domain/redaction"
-import { SOMBRETERRE_PROFILE } from "@domain/sombreterre/profile"
 import { getConfig } from "@src/config/configManager"
 import { writeJsonAtomic } from "@src/ipc/atomicJsonFile"
 import { postGateMetrics } from "@src/ipc/sombreterreGate"
+import { lastGameVersion } from "@src/ipc/sombreterrePack"
 import { isRecord } from "@src/ipc/validation"
 import { getErrorMessage, logMessage } from "@src/utils/logManager"
 
@@ -112,7 +112,7 @@ export async function reportLaunch(launch: SombreterreLaunchMetrics): Promise<vo
   await send({
     kind: "launcher",
     launcherVersion: app.getVersion(),
-    gameVersion: SOMBRETERRE_PROFILE.gameVersion,
+    gameVersion: await lastGameVersion(),
     ...(launch.optimumVersion ? { optimumVersion: launch.optimumVersion } : {}),
     os: osLabel(),
     ...(cpus[0]?.model ? { cpu: cpus[0].model.trim() } : {}),
@@ -182,11 +182,12 @@ async function sendCrash(crashText: string): Promise<boolean> {
     .slice(0, MAX_REPORT_CHARS)
   const trace = clean([crash.exceptionType && `${crash.exceptionType}: ${crash.exceptionMessage ?? ""}`, ...crash.frames].filter(Boolean).join("\n")).slice(0, MAX_TRACE_CHARS)
 
+  const gameVersion = await lastGameVersion()
   return send({
     kind: "crash",
     source: "game",
-    version: SOMBRETERRE_PROFILE.gameVersion,
-    gameVersion: SOMBRETERRE_PROFILE.gameVersion,
+    version: gameVersion,
+    gameVersion,
     ...(crash.exceptionType ? { errorType: clean(crash.exceptionType) } : {}),
     ...(crash.blamedModid ? { mod: clean(crash.blamedModid) } : {}),
     ...(trace ? { trace } : {}),

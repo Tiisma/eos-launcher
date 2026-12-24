@@ -905,7 +905,7 @@
         "bad-manifest-url": "Mods non mis à jour : l'adresse du pack de ce launcher n'est pas autorisée. Demande un launcher corrigé à l'équipe du serveur.",
         "pack-unreachable": "Mods non mis à jour : le pack du serveur est injoignable. Vérifie ta connexion, puis réessaie.",
         "bad-manifest": "Mods non mis à jour : la liste du pack du serveur est illisible. Préviens l'équipe du serveur.",
-        "game-version-mismatch": "Mods non mis à jour : le pack du serveur vise une autre version du jeu que ce launcher. Demande un launcher à jour à l'équipe du serveur.",
+        "game-version-mismatch": "Mods non mis à jour : le serveur vient de changer de version du jeu. Clique à nouveau sur Jouer.",
         "moddb-unreachable": "Mods non mis à jour : le ModDB n'a pas répondu pour {{modid}}. Réessaie dans un instant.",
         "moddb-release-missing": "Mods non mis à jour : le ModDB n'a aucune version de {{modid}} correspondant à celle du serveur. Préviens l'équipe du serveur.",
         "download-failed": "Mods non mis à jour : {{modid}} n'a pas pu être téléchargé. Vérifie ta connexion, puis réessaie.",
